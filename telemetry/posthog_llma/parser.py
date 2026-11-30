@@ -5,15 +5,22 @@ prompts, and metadata into a structured dict.
 """
 
 import json
+import os
 import uuid
 from pathlib import Path
 from typing import Optional
 
+from posthog_llma.paths import claude_projects_dir
 
-def find_session_log(session_id: str, cwd: str) -> Optional[str]:
+
+def find_session_log(
+    session_id: str,
+    cwd: str,
+    transcript_path: Optional[str] = None,
+) -> Optional[str]:
     """Find the JSONL session log file.
 
-    Claude Code stores logs at:
+    Claude Code stores logs under its configured projects directory, usually:
         ~/.claude/projects/{cwd-with-special-chars-replaced}/{session_id}.jsonl
 
     Claude Code collapses `/`, `.`, `\\`, `:`, `_`, and spaces to `-` when
@@ -23,7 +30,12 @@ def find_session_log(session_id: str, cwd: str) -> Optional[str]:
     try the direct lookup first and fall back to a glob across project dirs
     — session IDs are UUIDs and unique, so the match is unambiguous.
     """
-    base = Path.home() / ".claude" / "projects"
+    if transcript_path:
+        transcript = Path(os.path.expanduser(transcript_path))
+        if transcript.stem == session_id and transcript.is_file():
+            return str(transcript)
+
+    base = claude_projects_dir()
     project_dir_name = cwd.replace("/", "-")
     direct = base / project_dir_name / f"{session_id}.jsonl"
     if direct.is_file():
