@@ -544,6 +544,7 @@ scout-config-list
 scout-config-precheck-test
 scout-config-retrieve
 scout-members-list
+scout-messages-list
 scout-metadata-get
 scout-notes-list
 scout-project-profile-get
