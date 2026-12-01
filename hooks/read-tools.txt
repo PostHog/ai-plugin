@@ -38,6 +38,7 @@ aeo-keywords-list
 aeo-keywords-modifiers-get
 aeo-keywords-report-get
 aeo-keywords-suggestion-get
+aeo-prompts-check-get
 aeo-prompts-checks-list
 aeo-prompts-citations-list
 aeo-prompts-get
@@ -617,6 +618,7 @@ user-home-settings-get
 view-check-incremental
 view-get
 view-list
+view-rename-plan
 view-run-history
 vision-alerts-events-list
 vision-alerts-get
@@ -675,6 +677,8 @@ warehouse-suggestions-status
 web-analytics-bot-rules-list
 web-analytics-weekly-digest
 wizard-install-status
+wizard-run-get
+wizard-run-list
 workflow-health
 workflows-blast-radius
 workflows-data-suggestions-get
