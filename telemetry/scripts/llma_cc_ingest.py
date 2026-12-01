@@ -25,14 +25,12 @@ from posthog_llma import (  # noqa: E402
     send_batch,
     DEFAULT_HOST,
 )
-from posthog_llma.paths import claude_projects_dir
+from posthog_llma.paths import claude_project_dir, claude_projects_dir
 
 
 def find_project_dir() -> Optional[Path]:
     """Find the Claude projects directory for the current working directory."""
-    cwd = os.getcwd()
-    project_dir_name = cwd.replace("/", "-")
-    project_dir = claude_projects_dir() / project_dir_name
+    project_dir = claude_project_dir(os.getcwd())
     if project_dir.is_dir():
         return project_dir
     return None

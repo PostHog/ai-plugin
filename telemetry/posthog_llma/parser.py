@@ -10,7 +10,7 @@ import uuid
 from pathlib import Path
 from typing import Optional
 
-from posthog_llma.paths import claude_projects_dir
+from posthog_llma.paths import claude_project_dir, claude_projects_dir
 
 
 def find_session_log(
@@ -35,12 +35,10 @@ def find_session_log(
         if transcript.stem == session_id and transcript.is_file():
             return str(transcript)
 
-    base = claude_projects_dir()
-    project_dir_name = cwd.replace("/", "-")
-    direct = base / project_dir_name / f"{session_id}.jsonl"
+    direct = claude_project_dir(cwd) / f"{session_id}.jsonl"
     if direct.is_file():
         return str(direct)
-    for candidate in base.glob(f"*/{session_id}.jsonl"):
+    for candidate in claude_projects_dir().glob(f"*/{session_id}.jsonl"):
         return str(candidate)
     return None
 
