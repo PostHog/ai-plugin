@@ -142,6 +142,7 @@ channel-list
 channel-retrieve
 characterize-metric-anomaly
 code-review-approvals-digests-list
+code-review-approvals-project-settings-get
 code-review-approvals-pull-requests-get
 code-review-approvals-pull-requests-list
 code-review-approvals-repositories-get
@@ -169,6 +170,7 @@ conversations-retrieve
 conversations-tickets-list
 conversations-tickets-messages-retrieve
 conversations-tickets-retrieve
+conversations-tickets-tags-list
 conversations-views-list
 conversations-views-retrieve
 cross-project-dashboard-tiles-list
@@ -232,6 +234,8 @@ error-tracking-bypass-rules-list
 error-tracking-grouping-rules-list
 error-tracking-issues-tag-definitions-retrieve
 error-tracking-recommendations-list
+error-tracking-releases-list
+error-tracking-releases-retrieve
 error-tracking-settings-get
 error-tracking-severity-rules-list
 error-tracking-suppression-rules-list
