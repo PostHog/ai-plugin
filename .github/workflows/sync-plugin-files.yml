@@ -55,7 +55,7 @@ jobs:
           # Bump patch version in plugin manifests. Skip a manifest without a version, and let a failed
           # bump stop the step (bash -e) so no half-written .tmp file reaches the sync PR.
           for f in .claude-plugin/plugin.json .cursor-plugin/plugin.json .codex-plugin/plugin.json .antigravity-plugin/plugin.json gemini-extension.json telemetry/.claude-plugin/plugin.json; do
-            if [ -f "$f" ] && jq -e '.version' "$f" > /dev/null; then
+            if [ -f "$f" ] && jq -e 'has("version")' "$f" > /dev/null; then
               jq '.version |= (split(".") | .[2] = (.[2] | tonumber + 1 | tostring) | join("."))' "$f" > "$f.tmp"
               mv "$f.tmp" "$f"
             fi

@@ -319,12 +319,12 @@ def test_codex_images_are_square():
         assert width == height, f"{key}: {interface[key]} is {width} by {height}"
 
 
-def test_antigravity_logo_is_at_least_128_px():
-    # The Antigravity Marketplace asks for a logo of at least 128x128.
+def test_antigravity_logo_is_square_and_at_least_128_px():
+    # The Antigravity Marketplace asks for a square logo of at least 128x128.
     logo = json.loads((REPO_ROOT / ".antigravity-plugin" / "plugin.json").read_text())["logo"]
     svg = (REPO_ROOT / logo).read_text()
     width, height = (float(re.search(rf'<svg[^>]*\s{side}="([\d.]+)"', svg).group(1)) for side in ("width", "height"))
-    assert min(width, height) >= 128, f"{logo} is {width} by {height}"
+    assert width == height >= 128, f"{logo} is {width} by {height}"
 
 
 PLUGIN_MANIFESTS = [
