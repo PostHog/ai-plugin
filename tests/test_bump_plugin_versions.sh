@@ -25,36 +25,48 @@ write_manifests() {
     done
 }
 
+# Every file under a directory with its checksum, to compare a run's before and after.
+snapshot() {
+    (cd "$1" && find . -type f -exec sha256sum {} + | sort -k 2)
+}
+
 # Args: case name, expected exit ("0" or "fail"), expected "path=version ..." after the run
 # ("-" for a manifest without a version), then pairs of manifest path and its JSON.
+# Every run must leave no new file behind, and a failed run must leave every file as it was.
 check() {
-    local name="$1" expected_exit="$2" expected="$3" dir status actual="" entry path
+    local name="$1" expected_exit="$2" expected="$3" dir status actual="" entry path before after files_ok
     shift 3
     dir="$(mktemp -d)"
     write_manifests "$dir" "$@"
+    before="$(snapshot "$dir")"
     status=0
     bash "$BUMP" "$dir" > /dev/null 2>&1 || status=$?
+    after="$(snapshot "$dir")"
     for entry in $expected; do
         path="${entry%%=*}"
-        actual+="$path=$(jq -r '.version // "-"' "$dir/$path") "
+        actual+="$path=$(jq -r '.version // "-"' "$dir/$path" 2> /dev/null) "
     done
-    local leftovers
-    leftovers="$(find "$dir" -name '*.tmp' | wc -l | tr -d ' ')"
+    if [ "$expected_exit" = 0 ]; then
+        [ "$(cut -c 67- <<< "$before")" = "$(cut -c 67- <<< "$after")" ] && files_ok=yes || files_ok=no
+    else
+        [ "$before" = "$after" ] && files_ok=yes || files_ok=no
+    fi
     if { [ "$expected_exit" = 0 ] && [ "$status" -eq 0 ]; } || { [ "$expected_exit" = fail ] && [ "$status" -ne 0 ]; }; then
-        if [ "${actual% }" = "$expected" ] && [ "$leftovers" = 0 ]; then
+        if [ "${actual% }" = "$expected" ] && [ "$files_ok" = yes ]; then
             pass=$((pass + 1))
             rm -rf "$dir"
             return
         fi
     fi
     fail=$((fail + 1))
-    echo "FAIL: $name: exit $status, got '${actual% }', $leftovers .tmp files; want exit $expected_exit, '$expected', no .tmp files"
+    echo "FAIL: $name: exit $status, got '${actual% }', files as expected: $files_ok; want exit $expected_exit, '$expected'"
     rm -rf "$dir"
 }
 
 CLAUDE=.claude-plugin/plugin.json
 ANTIGRAVITY=.antigravity-plugin/plugin.json
 CODEX=.codex-plugin/plugin.json
+CURSOR=.cursor-plugin/plugin.json
 TELEMETRY=telemetry/.claude-plugin/plugin.json
 
 check "bumps Claude Code and gives every client its version" 0 \
@@ -84,6 +96,22 @@ check "stops on a null client version" fail \
 check "stops on a client manifest that is not JSON" fail \
     "$CLAUDE=1.3.11" \
     "$CLAUDE" '{"version":"1.3.11"}' "$ANTIGRAVITY" '{"version":'
+
+check "bumps past a client that is ahead of Claude Code" 0 \
+    "$CLAUDE=1.3.14 $ANTIGRAVITY=1.3.14" \
+    "$CLAUDE" '{"version":"1.3.11"}' "$ANTIGRAVITY" '{"version":"1.3.13"}'
+
+check "leaves a telemetry manifest without a version alone" 0 \
+    "$CLAUDE=1.3.12 $TELEMETRY=-" \
+    "$CLAUDE" '{"version":"1.3.11"}' "$TELEMETRY" '{"name":"posthog-telemetry"}'
+
+check "stops on a telemetry version it cannot bump, before writing anything" fail \
+    "$CLAUDE=1.3.11 $TELEMETRY=1.0.bad" \
+    "$CLAUDE" '{"version":"1.3.11"}' "$TELEMETRY" '{"version":"1.0.bad"}'
+
+check "stops on a broken client manifest, before writing an earlier one" fail \
+    "$CLAUDE=1.3.11 $CURSOR=1.3.11" \
+    "$CLAUDE" '{"version":"1.3.11"}' "$CURSOR" '{"version":"1.3.11"}' "$CODEX" '{"version":'
 
 echo "$pass passed, $fail failed"
 [ "$fail" -eq 0 ]
