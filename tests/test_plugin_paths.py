@@ -189,7 +189,8 @@ def _non_empty_string(value):
 
 def _author(value):
     if isinstance(value, dict):
-        return _non_empty_string(value.get("name")) and value.get("url", "https://").startswith("https://")
+        url = value.get("url", "https://")
+        return _non_empty_string(value.get("name")) and isinstance(url, str) and url.startswith("https://")
     return _non_empty_string(value)
 
 
@@ -342,7 +343,7 @@ def test_antigravity_logo_is_square_and_at_least_128_px():
     # The Antigravity Marketplace asks for a square logo of at least 128x128.
     logo = json.loads((REPO_ROOT / ".antigravity-plugin" / "plugin.json").read_text())["logo"]
     root = ElementTree.parse(REPO_ROOT / logo).getroot()
-    width, height = (float(root.attrib[side]) for side in ("width", "height"))
+    width, height = (float(root.attrib[side].removesuffix("px")) for side in ("width", "height"))
     assert width == height >= 128, f"{logo} is {width} by {height}"
 
 
