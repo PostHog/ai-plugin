@@ -20,7 +20,7 @@ Ask your agent about your product data and change it without leaving Antigravity
 
 The first time the agent uses PostHog, Antigravity asks you to sign in. Log into PostHog in your browser, choose your region, and approve access.
 
-In the CLI, you can also sign in up front: run `/plugin`, expand **posthog** under **Installed**, and choose **Sign in**. On older CLI versions without that option, run `/mcp`, select `posthog_posthog`, and choose **Authenticate**.
+In the CLI, you can also sign in up front: run `/plugin`, expand **posthog** under **Installed**, and choose **Sign in**. On older CLI versions without that option, run `/mcp`, select `posthog_posthog`, and choose **Authenticate**. Open the link it shows, log into PostHog, and paste the authorization code back into Antigravity.
 
 ## What's included
 
@@ -39,7 +39,7 @@ What are the results of the checkout-flow experiment?
 
 ## Self-hosted PostHog
 
-The plugin connects to PostHog Cloud, and its server address can't be changed. For a self-hosted instance, skip the plugin and add your instance as your own MCP server, with `serverUrl` set to your instance's MCP endpoint, in your MCP config:
+The plugin connects to PostHog Cloud, and its server address can't be changed. Self-hosted PostHog has no MCP endpoint of its own. To use one, run [PostHog's MCP server](https://github.com/PostHog/posthog/tree/master/services/mcp#using-self-hosted-instances) with `POSTHOG_API_BASE_URL` set to your instance, skip the plugin, and add that server to your MCP config with `serverUrl` set to its address:
 
 - **Antigravity App:** **Customizations → Installed**, then **Copy Config File Path** in the **MCP Servers** section.
 - **Antigravity CLI:** `~/.gemini/config/mcp_config.json`, or `<workspace>/.agents/mcp_config.json` for one workspace.
