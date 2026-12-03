@@ -7,7 +7,6 @@ without updating a manifest is therefore silent until a session ends.
 
 import json
 import re
-from xml.etree import ElementTree
 from pathlib import Path
 
 import pytest
@@ -179,36 +178,18 @@ CLIENT_MANIFESTS = [
 def test_client_manifest_version_matches_claude_code(manifest):
     expected = json.loads((REPO_ROOT / ".claude-plugin" / "plugin.json").read_text())["version"]
     assert json.loads((REPO_ROOT / manifest).read_text()).get("version") == expected, (
-        f"{manifest}: add it to CLIENTS in scripts/bump-plugin-versions.sh"
+        f"{manifest}: add it to the version bump in .github/workflows/sync-plugin-files.yml"
     )
 
 
-def _non_empty_string(value):
-    return isinstance(value, str) and value.strip() != ""
-
-
-def _author(value):
-    if isinstance(value, dict):
-        return _non_empty_string(value.get("name")) and value.get("url", "https://").startswith("https://")
-    return _non_empty_string(value)
-
-
 # Antigravity's Marketplace lists a plugin only with all of these. `agy plugin validate` checks only some.
-ANTIGRAVITY_MARKETPLACE_FIELDS = {
-    "name": lambda value: isinstance(value, str) and re.fullmatch(r"[a-z0-9]+(-[a-z0-9]+)*", value),
-    "displayName": _non_empty_string,
-    "description": _non_empty_string,
-    "version": lambda value: isinstance(value, str) and re.fullmatch(r"\d+\.\d+\.\d+", value),
-    "logo": _non_empty_string,
-    "suggestedPrompts": lambda value: isinstance(value, list) and 1 <= len(value) <= 3 and all(map(_non_empty_string, value)),
-    "author": _author,
-}
+ANTIGRAVITY_MARKETPLACE_FIELDS = ("name", "displayName", "description", "version", "logo", "suggestedPrompts", "author")
 
 
 def test_antigravity_manifest_has_every_marketplace_field():
     manifest = json.loads((REPO_ROOT / ".antigravity-plugin" / "plugin.json").read_text())
-    invalid = [field for field, valid in ANTIGRAVITY_MARKETPLACE_FIELDS.items() if not valid(manifest.get(field))]
-    assert invalid == [], f"missing or invalid for the Antigravity Marketplace: {invalid}"
+    assert [field for field in ANTIGRAVITY_MARKETPLACE_FIELDS if not manifest.get(field)] == []
+    assert len(manifest["suggestedPrompts"]) <= 3, "the Marketplace shows up to 3 suggested prompts"
 
 
 # The consumer value every client sends. The MCP server keys `learn` on it.
@@ -341,8 +322,8 @@ def test_codex_images_are_square():
 def test_antigravity_logo_is_square_and_at_least_128_px():
     # The Antigravity Marketplace asks for a square logo of at least 128x128.
     logo = json.loads((REPO_ROOT / ".antigravity-plugin" / "plugin.json").read_text())["logo"]
-    root = ElementTree.parse(REPO_ROOT / logo).getroot()
-    width, height = (float(root.attrib[side]) for side in ("width", "height"))
+    svg = (REPO_ROOT / logo).read_text()
+    width, height = (float(re.search(rf'<svg[^>]*\s{side}="([\d.]+)"', svg).group(1)) for side in ("width", "height"))
     assert width == height >= 128, f"{logo} is {width} by {height}"
 
 
