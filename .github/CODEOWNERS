@@ -8,4 +8,5 @@
 /.claude-plugin/marketplace.json
 /.cursor-plugin/plugin.json
 /.codex-plugin/plugin.json
+/.antigravity-plugin/plugin.json
 /telemetry/.claude-plugin/plugin.json
