@@ -1,8 +1,7 @@
 #!/usr/bin/env bash
-# Bump the posthog plugin's patch version past the highest version of its manifests, and give every
-# client manifest that version, so a manifest that fell behind or ran ahead lines up at the next sync.
-# The telemetry plugin keeps its own version. A manifest without a `version` is left alone. Any other
-# problem stops the script before it changes a file.
+# Bump the patch version of the posthog plugin and give every client manifest that version, so a
+# manifest that fell behind catches up at the next sync. The telemetry plugin keeps its own version.
+# A manifest without a `version` is left alone. Any other failure stops the script before it writes.
 #
 # Usage: scripts/bump-plugin-versions.sh [repository root, default .]
 
@@ -14,7 +13,11 @@ CLAUDE_CODE=.claude-plugin/plugin.json
 CLIENTS=(.cursor-plugin/plugin.json .codex-plugin/plugin.json .antigravity-plugin/plugin.json gemini-extension.json)
 TELEMETRY=telemetry/.claude-plugin/plugin.json
 
-# Exit 1 means no version. jq's other codes mean the file is broken, which stops the script.
+next_patch() {
+    jq -er '.version | split(".") | .[2] = (.[2] | tonumber + 1 | tostring) | join(".")' "$1"
+}
+
+# Exit 1 means no version; jq's other codes mean the file is broken, which stops the script.
 has_version() {
     local status=0
     jq -e 'has("version")' "$1" > /dev/null || status=$?
@@ -22,46 +25,22 @@ has_version() {
     return "$status"
 }
 
-version_of() {
-    jq -er '.version | if type == "string" and test("^[0-9]+\\.[0-9]+\\.[0-9]+$") then . else error("not MAJOR.MINOR.PATCH") end' "$1"
+set_version() {
+    jq -e --arg version "$2" '.version |= (if type == "string" then $version else error("not a string") end)' "$1" > "$1.tmp" || {
+        rm -f "$1.tmp"
+        exit 1
+    }
+    mv "$1.tmp" "$1"
 }
 
-next_patch() {
-    local major minor patch
-    IFS=. read -r major minor patch <<< "$1"
-    echo "$major.$minor.$((patch + 1))"
-}
-
-# Each new manifest is written to <manifest>.tmp first. They replace the manifests only once all are written.
-staged=()
-trap 'for manifest in "${staged[@]}"; do rm -f "$manifest.tmp"; done' EXIT
-
-stage() {
-    staged+=("$1")
-    jq --arg version "$2" '.version = $version' "$1" > "$1.tmp"
-}
-
-plugin_manifests=("$CLAUDE_CODE")
-versions=("$(version_of "$CLAUDE_CODE")")
+version="$(next_patch "$CLAUDE_CODE")"
 for manifest in "${CLIENTS[@]}"; do
     if [ -f "$manifest" ] && has_version "$manifest"; then
-        version="$(version_of "$manifest")"
-        plugin_manifests+=("$manifest")
-        versions+=("$version")
+        set_version "$manifest" "$version"
     fi
 done
-highest="$(printf '%s\n' "${versions[@]}" | sort -V | tail -n 1)"
-version="$(next_patch "$highest")"
-for manifest in "${plugin_manifests[@]}"; do
-    stage "$manifest" "$version"
-done
+set_version "$CLAUDE_CODE" "$version"
 
-if [ -f "$TELEMETRY" ] && has_version "$TELEMETRY"; then
-    telemetry_version="$(version_of "$TELEMETRY")"
-    stage "$TELEMETRY" "$(next_patch "$telemetry_version")"
+if [ -f "$TELEMETRY" ]; then
+    set_version "$TELEMETRY" "$(next_patch "$TELEMETRY")"
 fi
-
-for manifest in "${staged[@]}"; do
-    mv "$manifest.tmp" "$manifest"
-done
-staged=()
