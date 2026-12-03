@@ -131,5 +131,34 @@ check "stops on a client manifest that holds two JSON objects" fail \
     "$CLAUDE=1.3.11" \
     "$CLAUDE" '{"version":"1.3.11"}' "$ANTIGRAVITY" '{"version":"10.0.0"}{"version":"1.3.11"}'
 
+check "stops on a client version that ends in a newline" fail \
+    "$CLAUDE=1.3.11" \
+    "$CLAUDE" '{"version":"1.3.11"}' "$ANTIGRAVITY" '{"version":"1.3.11\n"}'
+
+# A bump changes only `version`: every other field of every manifest survives it.
+check_keeps_other_fields() {
+    local dir status=0 path ok=yes
+    dir="$(mktemp -d)"
+    write_manifests "$dir" \
+        "$CLAUDE" '{"name":"posthog","version":"1.3.11","author":{"name":"PostHog"}}' \
+        "$ANTIGRAVITY" '{"name":"posthog","version":"1.3.11","suggestedPrompts":["a","b"]}' \
+        "$TELEMETRY" '{"name":"posthog-telemetry","version":"0.4.2","keywords":["x"]}'
+    for path in "$CLAUDE" "$ANTIGRAVITY" "$TELEMETRY"; do
+        jq -S 'del(.version)' "$dir/$path" > "$dir/$path.before"
+    done
+    bash "$BUMP" "$dir" > /dev/null 2>&1 || status=$?
+    for path in "$CLAUDE" "$ANTIGRAVITY" "$TELEMETRY"; do
+        [ "$(jq -S 'del(.version)' "$dir/$path")" = "$(cat "$dir/$path.before")" ] || ok=no
+    done
+    if [ "$status" -eq 0 ] && [ "$ok" = yes ]; then
+        pass=$((pass + 1))
+    else
+        fail=$((fail + 1))
+        echo "FAIL: keeps every other field: exit $status, fields kept: $ok"
+    fi
+    rm -rf "$dir"
+}
+check_keeps_other_fields
+
 echo "$pass passed, $fail failed"
 [ "$fail" -eq 0 ]

@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # Bump the posthog plugin's patch version past the highest version of its manifests, and give every
-# client manifest that version, so a manifest that fell behind or ran ahead lines up at the next sync.
-# The telemetry plugin keeps its own version. A manifest without a `version` is left alone. Any other
-# problem stops the script before it changes a file.
+# client manifest that version, so a manifest that fell behind or ran ahead lines up at the next sync
+# that changes a file. The telemetry plugin keeps its own version. A client or telemetry manifest
+# without a `version` is left alone. Any other problem, such as Claude Code's manifest without one,
+# stops the script before it changes a file.
 #
 # Usage: scripts/bump-plugin-versions.sh [repository root, default .]
 
@@ -25,9 +26,9 @@ has_version() {
     return "$status"
 }
 
-# Semantic version numbers without leading zeros, small enough for shell arithmetic.
+# Semantic version numbers without leading zeros, small enough for shell arithmetic, and nothing after them.
 version_of() {
-    jq -ser "$ONE_OBJECT"' | .version | if type == "string" and test("^(0|[1-9][0-9]{0,8})(\\.(0|[1-9][0-9]{0,8})){2}$") then . else error("not MAJOR.MINOR.PATCH") end' "$1"
+    jq -ser "$ONE_OBJECT"' | .version | if type == "string" and test("\\A(0|[1-9][0-9]{0,8})(\\.(0|[1-9][0-9]{0,8})){2}\\z") then . else error("not MAJOR.MINOR.PATCH") end' "$1"
 }
 
 next_patch() {
