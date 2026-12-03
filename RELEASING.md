@@ -46,6 +46,8 @@ To do: we are asking Cursor whether the listing can update automatically. Not de
 
 The Antigravity Marketplace lists the plugin that `.antigravity-plugin/plugin.json` describes. Google lists a plugin only when that manifest has `name`, `displayName`, `description`, `version`, `logo`, `suggestedPrompts` and `author`, and `agy plugin validate` finds no warning on an Antigravity file. The required `tests` job checks the fields. The `antigravity` job runs `agy plugin validate`, but it is not a required check, so read its result before you merge.
 
+The listing shows `.antigravity-plugin/README.md` before install, and the logo `assets/posthog-logomark-antigravity.svg`, which sits on a white tile so it reads on dark themes. Keep both current.
+
 To get listed, or listed again, submit the [Antigravity Marketplace partner intake form](https://forms.gle/2EX5RFYPoJe1UgxR9). [Google's plugin guide](https://antigravity.google/docs/build-plugins/) covers the fields and the form.
 
 To do: we are asking Google whether the listing picks up new versions from this repo on its own. Not decided yet.
