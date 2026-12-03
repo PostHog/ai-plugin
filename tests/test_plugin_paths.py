@@ -342,8 +342,9 @@ def test_codex_images_are_square():
 def test_antigravity_readme_covers_what_the_marketplace_shows():
     # The Marketplace shows this README before install: setup prerequisites, included tools, and example workflows.
     readme = (REPO_ROOT / ".antigravity-plugin" / "README.md").read_text()
-    headings = set(re.findall(r"^## (.+)$", readme, re.M))
-    assert {"What you need", "What's included", "Try it"} <= headings, f"headings: {sorted(headings)}"
+    sections = dict(re.findall(r"^## (.+)\n((?:(?!^## ).*\n?)*)", readme, re.M))
+    empty = [heading for heading in ("What you need", "What's included", "Try it") if not sections.get(heading, "").strip()]
+    assert empty == [], f"missing or empty sections: {empty}"
 
 
 def test_antigravity_logo_is_square_and_at_least_128_px():

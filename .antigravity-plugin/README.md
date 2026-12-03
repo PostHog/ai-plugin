@@ -19,7 +19,7 @@ Ask your agent about your product data and change it without leaving Antigravity
 
 The first time the agent uses PostHog, Antigravity asks you to sign in. Log into PostHog in your browser, choose your region, and approve access.
 
-In the CLI, you can also sign in up front: run `/plugin`, expand **posthog** under **Installed**, and choose **Sign in**.
+In the CLI, you can also sign in up front: run `/plugin`, expand **posthog** under **Installed**, and choose **Sign in**. On older CLI versions without that option, run `/mcp`, select `posthog_posthog`, and choose **Authenticate**.
 
 ## What's included
 
@@ -38,7 +38,7 @@ What are the results of the checkout-flow experiment?
 
 ## Self-hosted PostHog
 
-The plugin connects to PostHog Cloud. For a self-hosted instance, change `mcpServers.posthog.serverUrl` in Antigravity's `mcp_config.json` (**MCP Servers → Manage MCP Servers → View raw config**) to your instance's MCP endpoint.
+The plugin connects to PostHog Cloud, and its server address can't be changed. For a self-hosted instance, skip the plugin and add your instance as your own MCP server: open **MCP Servers → Manage MCP Servers → View raw config**, and add an entry under `mcpServers` whose `serverUrl` is your instance's MCP endpoint.
 
 ## Help
 
