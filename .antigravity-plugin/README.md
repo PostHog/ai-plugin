@@ -18,9 +18,14 @@ Ask your agent about your product data and change it without leaving Antigravity
 
 ## Sign in
 
-The first time the agent uses PostHog, Antigravity asks you to sign in. Log into PostHog in your browser, choose your region, and approve access.
+In the Antigravity App:
 
-In the CLI, you can also sign in up front: run `/plugin`, expand **posthog** under **Installed**, and choose **Sign in**. On older CLI versions without that option, run `/mcp`, select `posthog_posthog`, and choose **Authenticate**. Open the link it shows, log into PostHog, and paste the authorization code back into Antigravity.
+1. Click **Customizations** in the sidebar, then **Installed**.
+2. Under **MCP Servers**, click **Authenticate** next to `posthog_posthog`.
+3. In your browser, log into PostHog, choose your region, approve access, and copy the authorization code.
+4. Paste the code into **Enter authorization code** and click **Submit**.
+
+In the CLI, run `/plugin`, expand **posthog** under **Installed**, and choose **Sign in**. On older CLI versions without that option, run `/mcp`, select `posthog_posthog`, and choose **Authenticate**. Open the link it shows, log into PostHog, and paste the authorization code back into Antigravity.
 
 ## What's included
 
@@ -39,7 +44,7 @@ What are the results of the checkout-flow experiment?
 
 ## Self-hosted PostHog
 
-The plugin connects to PostHog Cloud, and its server address can't be changed. Self-hosted PostHog has no MCP endpoint of its own. To use one, run [PostHog's MCP server](https://github.com/PostHog/posthog/tree/master/services/mcp#using-self-hosted-instances) with `POSTHOG_API_BASE_URL` set to your instance, skip the plugin, and add that server to your MCP config with `serverUrl` set to its address:
+The plugin connects to PostHog Cloud, and its server address can't be changed. Self-hosted PostHog has no MCP endpoint of its own. To use one, run [PostHog's MCP server](https://github.com/PostHog/posthog/tree/master/services/mcp#using-self-hosted-instances) with `POSTHOG_API_BASE_URL` set to your instance, skip the plugin, and add that server to your MCP config with `serverUrl` set to its address and a `headers` entry of `"Authorization": "Bearer <personal API key>"`, using a [personal API key](https://posthog.com/docs/api#private-endpoint-authentication) from your instance:
 
 - **Antigravity App:** **Customizations → Installed**, then **Copy Config File Path** in the **MCP Servers** section.
 - **Antigravity CLI:** `~/.gemini/config/mcp_config.json`, or `<workspace>/.agents/mcp_config.json` for one workspace.
