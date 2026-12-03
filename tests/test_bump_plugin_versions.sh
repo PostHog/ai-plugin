@@ -67,11 +67,13 @@ CLAUDE=.claude-plugin/plugin.json
 ANTIGRAVITY=.antigravity-plugin/plugin.json
 CODEX=.codex-plugin/plugin.json
 CURSOR=.cursor-plugin/plugin.json
+GEMINI=gemini-extension.json
 TELEMETRY=telemetry/.claude-plugin/plugin.json
 
 check "bumps Claude Code and gives every client its version" 0 \
-    "$CLAUDE=1.3.12 $CODEX=1.3.12 $ANTIGRAVITY=1.3.12" \
-    "$CLAUDE" '{"version":"1.3.11"}' "$CODEX" '{"version":"1.3.11"}' "$ANTIGRAVITY" '{"version":"1.3.11"}'
+    "$CLAUDE=1.3.12 $CURSOR=1.3.12 $CODEX=1.3.12 $ANTIGRAVITY=1.3.12 $GEMINI=1.3.12" \
+    "$CLAUDE" '{"version":"1.3.11"}' "$CURSOR" '{"version":"1.3.11"}' "$CODEX" '{"version":"1.3.11"}' \
+    "$ANTIGRAVITY" '{"version":"1.3.11"}' "$GEMINI" '{"version":"1.3.11"}'
 
 check "heals a client manifest that fell behind" 0 \
     "$CLAUDE=1.3.13 $ANTIGRAVITY=1.3.13" \
@@ -112,6 +114,22 @@ check "stops on a telemetry version it cannot bump, before writing anything" fai
 check "stops on a broken client manifest, before writing an earlier one" fail \
     "$CLAUDE=1.3.11 $CURSOR=1.3.11" \
     "$CLAUDE" '{"version":"1.3.11"}' "$CURSOR" '{"version":"1.3.11"}' "$CODEX" '{"version":'
+
+check "stops on a telemetry patch with a leading zero" fail \
+    "$CLAUDE=1.3.11 $TELEMETRY=1.0.08" \
+    "$CLAUDE" '{"version":"1.3.11"}' "$TELEMETRY" '{"version":"1.0.08"}'
+
+check "stops on a client patch with a leading zero" fail \
+    "$CLAUDE=1.3.11 $ANTIGRAVITY=1.3.010" \
+    "$CLAUDE" '{"version":"1.3.11"}' "$ANTIGRAVITY" '{"version":"1.3.010"}'
+
+check "stops on a patch too large to bump" fail \
+    "$CLAUDE=1.3.9223372036854775807" \
+    "$CLAUDE" '{"version":"1.3.9223372036854775807"}'
+
+check "stops on a client manifest that holds two JSON objects" fail \
+    "$CLAUDE=1.3.11" \
+    "$CLAUDE" '{"version":"1.3.11"}' "$ANTIGRAVITY" '{"version":"10.0.0"}{"version":"1.3.11"}'
 
 echo "$pass passed, $fail failed"
 [ "$fail" -eq 0 ]

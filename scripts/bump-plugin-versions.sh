@@ -14,16 +14,20 @@ CLAUDE_CODE=.claude-plugin/plugin.json
 CLIENTS=(.cursor-plugin/plugin.json .codex-plugin/plugin.json .antigravity-plugin/plugin.json gemini-extension.json)
 TELEMETRY=telemetry/.claude-plugin/plugin.json
 
+# The manifest as one JSON object. Anything else, such as two objects in one file, stops the script.
+ONE_OBJECT='if length == 1 and (.[0] | type == "object") then .[0] else error("not one JSON object") end'
+
 # Exit 1 means no version. jq's other codes mean the file is broken, which stops the script.
 has_version() {
     local status=0
-    jq -e 'has("version")' "$1" > /dev/null || status=$?
+    jq -se "$ONE_OBJECT | has(\"version\")" "$1" > /dev/null || status=$?
     [ "$status" -le 1 ] || exit "$status"
     return "$status"
 }
 
+# Semantic version numbers without leading zeros, small enough for shell arithmetic.
 version_of() {
-    jq -er '.version | if type == "string" and test("^[0-9]+\\.[0-9]+\\.[0-9]+$") then . else error("not MAJOR.MINOR.PATCH") end' "$1"
+    jq -ser "$ONE_OBJECT"' | .version | if type == "string" and test("^(0|[1-9][0-9]{0,8})(\\.(0|[1-9][0-9]{0,8})){2}$") then . else error("not MAJOR.MINOR.PATCH") end' "$1"
 }
 
 next_patch() {
@@ -58,7 +62,8 @@ done
 
 if [ -f "$TELEMETRY" ] && has_version "$TELEMETRY"; then
     telemetry_version="$(version_of "$TELEMETRY")"
-    stage "$TELEMETRY" "$(next_patch "$telemetry_version")"
+    telemetry_version="$(next_patch "$telemetry_version")"
+    stage "$TELEMETRY" "$telemetry_version"
 fi
 
 for manifest in "${staged[@]}"; do
