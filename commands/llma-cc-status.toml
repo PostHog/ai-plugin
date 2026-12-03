@@ -22,7 +22,7 @@ echo "POSTHOG_LLMA_CUSTOM_PROPERTIES=${POSTHOG_LLMA_CUSTOM_PROPERTIES:-(not set)
 2. Check the last send status:
 
 ```bash
-cat ~/.claude/posthog-llma-status.json 2>/dev/null || echo "No sessions sent yet"
+python3 -c 'import os; from pathlib import Path; print((Path(os.path.expanduser(os.environ.get("CLAUDE_CONFIG_DIR", "~/.claude"))) / "posthog-llma-status.json").read_text())' 2>/dev/null || echo "No sessions sent yet"
 ```
 
 3. Summarize the results for the user:

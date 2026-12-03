@@ -25,13 +25,12 @@ from posthog_llma import (  # noqa: E402
     send_batch,
     DEFAULT_HOST,
 )
+from posthog_llma.paths import claude_project_dir, claude_projects_dir
 
 
 def find_project_dir() -> Optional[Path]:
     """Find the Claude projects directory for the current working directory."""
-    cwd = os.getcwd()
-    project_dir_name = cwd.replace("/", "-")
-    project_dir = Path.home() / ".claude" / "projects" / project_dir_name
+    project_dir = claude_project_dir(os.getcwd())
     if project_dir.is_dir():
         return project_dir
     return None
@@ -42,7 +41,7 @@ def list_sessions(project_dir: Optional[Path] = None, limit: int = 10) -> list[d
     if project_dir:
         jsonl_files = list(project_dir.glob("*.jsonl"))
     else:
-        projects_dir = Path.home() / ".claude" / "projects"
+        projects_dir = claude_projects_dir()
         jsonl_files = list(projects_dir.glob("**/*.jsonl"))
 
     jsonl_files.sort(key=lambda p: p.stat().st_mtime, reverse=True)
@@ -90,7 +89,7 @@ def resolve_session_path(arg: str) -> Optional[str]:
     if os.path.isfile(expanded):
         return expanded
 
-    projects_dir = Path.home() / ".claude" / "projects"
+    projects_dir = claude_projects_dir()
     matches = list(projects_dir.glob(f"**/{arg}.jsonl"))
     if matches:
         return str(matches[0])

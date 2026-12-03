@@ -47,11 +47,20 @@ def _run():
 
     session_id = hook_input.get("session_id", "")
     cwd = hook_input.get("cwd", "")
-    if not session_id or not cwd:
+    if not session_id:
         sys.exit(0)
 
-    jsonl_path = find_session_log(session_id, cwd)
+    jsonl_path = find_session_log(
+        session_id,
+        cwd,
+        transcript_path=hook_input.get("transcript_path"),
+    )
     if not jsonl_path:
+        write_status({
+            "session_id": session_id,
+            "status": "error",
+            "error": "Session transcript not found",
+        })
         sys.exit(0)
 
     parsed = parse_session(jsonl_path, config)

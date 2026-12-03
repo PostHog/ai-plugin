@@ -18,6 +18,7 @@ import posthog_llma.sent_events as sent_events_mod
 from posthog_llma.sent_events import send_new_events
 from posthog_llma.config import load_config
 from posthog_llma.trace_naming import find_trace_name, clean_trace_name
+from scripts.llma_cc_ingest import find_project_dir
 
 DEFAULT_CONFIG = {"privacy_mode": False, "max_attribute_length": 12000, "trace_grouping": "session"}
 
@@ -162,18 +163,48 @@ class TestFindSessionLog:
     characters; we use a glob fallback rather than mirror its rules."""
 
     def _stub_projects_dir(self, monkeypatch, tmp_path):
+        monkeypatch.delenv("CLAUDE_CONFIG_DIR", raising=False)
+        monkeypatch.delenv("CLAUDE_CODE_PROJECT_DIR_NAME", raising=False)
         projects = tmp_path / ".claude" / "projects"
         projects.mkdir(parents=True)
         monkeypatch.setattr("posthog_llma.parser.Path.home", lambda: tmp_path)
         return projects
 
-    def test_direct_lookup_still_works(self, monkeypatch, tmp_path):
+    @pytest.mark.parametrize(
+        "custom_config, project_name, expected_dir",
+        [
+            (False, None, "-Users-test-myproject"),
+            (False, "work", "-Users-test-myproject"),
+            (True, None, "-Users-test-myproject"),
+            (True, "work", "work"),
+            (True, "../other", "-Users-test-myproject"),
+            (True, "NUL", "-Users-test-myproject"),
+        ],
+    )
+    def test_direct_lookup(self, monkeypatch, tmp_path, custom_config, project_name, expected_dir):
         projects = self._stub_projects_dir(monkeypatch, tmp_path)
-        (projects / "-Users-test-myproject").mkdir()
+        if custom_config:
+            monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(tmp_path / "config"))
+            projects = tmp_path / "config" / "projects"
+        if project_name is not None:
+            monkeypatch.setenv("CLAUDE_CODE_PROJECT_DIR_NAME", project_name)
+        cwd = "/Users/test/myproject"
+        monkeypatch.setattr(os, "getcwd", lambda: cwd)
+        project = projects / expected_dir
+        project.mkdir(parents=True)
         sid = "11111111-1111-1111-1111-111111111111"
-        log = projects / "-Users-test-myproject" / f"{sid}.jsonl"
+        log = project / f"{sid}.jsonl"
         log.write_text("{}")
-        assert find_session_log(sid, "/Users/test/myproject") == str(log)
+        assert find_project_dir() == project
+        assert find_session_log(sid, cwd) == str(log)
+
+    def test_prefers_hook_transcript_over_discovered_copy(self, monkeypatch, tmp_path):
+        project = self._stub_projects_dir(monkeypatch, tmp_path) / "-repo"
+        project.mkdir()
+        transcript = tmp_path / "11111111-1111-1111-1111-111111111111.jsonl"
+        transcript.touch()
+        (project / transcript.name).touch()
+        assert find_session_log(transcript.stem, "/repo", str(transcript)) == str(transcript)
 
     def test_glob_fallback_handles_dots(self, monkeypatch, tmp_path):
         projects = self._stub_projects_dir(monkeypatch, tmp_path)
