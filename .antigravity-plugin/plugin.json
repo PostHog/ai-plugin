@@ -4,7 +4,7 @@
   "displayName": "PostHog",
   "version": "1.3.11",
   "description": "Query PostHog analytics, feature flags, experiments, error tracking, and insights, and manage them without leaving Antigravity.",
-  "logo": "./assets/posthog-logomark-square.svg",
+  "logo": "./assets/posthog-logomark-antigravity.svg",
   "suggestedPrompts": [
     "Show me all my feature flags",
     "What errors are affecting the most users?",
