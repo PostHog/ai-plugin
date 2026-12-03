@@ -7,6 +7,7 @@ Merging to `main` is not always enough. Some AI clients install the plugin strai
 | People who installed from this repo with the README's commands (Claude Code, Claude Cowork, Codex CLI, Gemini CLI, Antigravity, Grok) | This repo. They get a change when their client next updates the plugin. | Nothing |
 | People who installed from Anthropic (the Claude Code marketplace or the directory on claude.ai) | A commit of this repo that Anthropic chose | [Ask Anthropic](#anthropic) |
 | People who installed from the Cursor Marketplace | Cursor's copy | [Email Cursor](#cursor) |
+| People who installed from the Antigravity Marketplace | Google's listing of this repo | [Check the listing](#antigravity) |
 
 ## Changing the plugin
 
@@ -40,6 +41,14 @@ The Cursor Marketplace serves its own copy and re-indexes it on request.
 2. Done when they confirm.
 
 To do: we are asking Cursor whether the listing can update automatically. Not decided yet.
+
+## Antigravity
+
+The Antigravity Marketplace lists the plugin that `.antigravity-plugin/plugin.json` describes. Google lists a plugin only when that manifest has `name`, `displayName`, `description`, `version`, `logo`, `suggestedPrompts` and `author`, and `agy plugin validate` finds no warning on an Antigravity file. CI checks both, so a merged change keeps the plugin listable.
+
+To get listed, or listed again, submit the [Antigravity Marketplace partner intake form](https://forms.gle/2EX5RFYPoJe1UgxR9). [Google's plugin guide](https://antigravity.google/docs/build-plugins/) covers the fields and the form.
+
+To do: we are asking Google whether the listing picks up new versions from this repo on its own. Not decided yet.
 
 ## Not this plugin: the PostHog listing in ChatGPT and Codex
 

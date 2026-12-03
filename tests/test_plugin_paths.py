@@ -165,6 +165,33 @@ def test_marketplace_versions_match_manifests():
         )
 
 
+# The posthog plugin's manifest for each other client. The daily sync bumps them with Claude Code's.
+CLIENT_MANIFESTS = [
+    ".cursor-plugin/plugin.json",
+    ".codex-plugin/plugin.json",
+    ".antigravity-plugin/plugin.json",
+    "gemini-extension.json",
+]
+
+
+@pytest.mark.parametrize("manifest", CLIENT_MANIFESTS)
+def test_client_manifest_version_matches_claude_code(manifest):
+    expected = json.loads((REPO_ROOT / ".claude-plugin" / "plugin.json").read_text())["version"]
+    assert json.loads((REPO_ROOT / manifest).read_text()).get("version") == expected, (
+        f"{manifest}: add it to the version bump in .github/workflows/sync-plugin-files.yml"
+    )
+
+
+# Antigravity's Marketplace lists a plugin only with all of these. `agy plugin validate` checks only some.
+ANTIGRAVITY_MARKETPLACE_FIELDS = ("name", "displayName", "description", "version", "logo", "suggestedPrompts", "author")
+
+
+def test_antigravity_manifest_has_every_marketplace_field():
+    manifest = json.loads((REPO_ROOT / ".antigravity-plugin" / "plugin.json").read_text())
+    assert [field for field in ANTIGRAVITY_MARKETPLACE_FIELDS if not manifest.get(field)] == []
+    assert len(manifest["suggestedPrompts"]) <= 3, "the Marketplace shows up to 3 suggested prompts"
+
+
 # The consumer value every client sends. The MCP server keys `learn` on it.
 CONSUMER_HEADERS = {"x-posthog-mcp-consumer": "plugin-learn"}
 
