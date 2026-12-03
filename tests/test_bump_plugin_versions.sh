@@ -158,7 +158,7 @@ check_ignores_cdpath() {
 }
 check_ignores_cdpath
 
-# A bump changes only `version`: every other field of every manifest survives it.
+# A bump changes `version` and nothing else: every other field of every manifest survives it.
 check_keeps_other_fields() {
     local dir status=0 path ok=yes
     dir="$(mktemp -d)"
@@ -173,11 +173,13 @@ check_keeps_other_fields() {
     for path in "$CLAUDE" "$ANTIGRAVITY" "$TELEMETRY"; do
         [ "$(jq -S 'del(.version)' "$dir/$path")" = "$(cat "$dir/$path.before")" ] || ok=no
     done
+    [ "$(jq -r .version "$dir/$CLAUDE") $(jq -r .version "$dir/$ANTIGRAVITY") $(jq -r .version "$dir/$TELEMETRY")" \
+        = "1.3.12 1.3.12 0.4.3" ] || ok=no
     if [ "$status" -eq 0 ] && [ "$ok" = yes ]; then
         pass=$((pass + 1))
     else
         fail=$((fail + 1))
-        echo "FAIL: keeps every other field: exit $status, fields kept: $ok"
+        echo "FAIL: bumps and keeps every other field: exit $status, versions bumped and fields kept: $ok"
     fi
     rm -rf "$dir"
 }
