@@ -47,7 +47,7 @@ What are the results of the checkout-flow experiment?
 The plugin connects to PostHog Cloud, and its server address can't be changed. Self-hosted PostHog has no MCP endpoint of its own. To use one, run [PostHog's MCP server](https://github.com/PostHog/posthog/tree/master/services/mcp#using-self-hosted-instances) with `POSTHOG_API_BASE_URL` set to your instance, skip the plugin, and add that server to your MCP config with `serverUrl` set to its address and a `headers` entry of `"Authorization": "Bearer <personal API key>"`, using a [personal API key](https://posthog.com/docs/api#private-endpoint-authentication) from your instance:
 
 - **Antigravity App:** **Customizations → Installed**, then **Copy Config File Path** in the **MCP Servers** section.
-- **Antigravity CLI:** `~/.gemini/config/mcp_config.json`, or `<workspace>/.agents/mcp_config.json` for one workspace.
+- **Antigravity CLI:** `~/.gemini/config/mcp_config.json`. Keep the key out of a workspace's `.agents/mcp_config.json`, which can be committed with the project.
 - **Antigravity IDE:** **MCP Servers → Manage MCP Servers → View raw config** in the agent panel's **…** menu.
 
 ## Help
