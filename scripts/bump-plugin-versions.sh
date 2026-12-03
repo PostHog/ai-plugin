@@ -3,13 +3,15 @@
 # client manifest that version, so a manifest that fell behind or ran ahead lines up at the next sync
 # that changes a file. The telemetry plugin keeps its own version. A client or telemetry manifest
 # without a `version` is left alone. Any other problem, such as Claude Code's manifest without one,
-# stops the script before it changes a file.
+# stops the script before it changes a file. Only a failed rename in the last step can leave some
+# manifests bumped and others not.
 #
 # Usage: scripts/bump-plugin-versions.sh [repository root, default .]
 
 set -euo pipefail
 
-cd "${1:-.}"
+# CDPATH unset, so a relative root is always under the current directory.
+CDPATH= cd -- "${1:-.}"
 
 CLAUDE_CODE=.claude-plugin/plugin.json
 CLIENTS=(.cursor-plugin/plugin.json .codex-plugin/plugin.json .antigravity-plugin/plugin.json gemini-extension.json)
@@ -31,9 +33,14 @@ version_of() {
     jq -ser "$ONE_OBJECT"' | .version | if type == "string" and test("\\A(0|[1-9][0-9]{0,8})(\\.(0|[1-9][0-9]{0,8})){2}\\z") then . else error("not MAJOR.MINOR.PATCH") end' "$1"
 }
 
+# A patch at the top of that range has no next version that version_of accepts, so it stops the script.
 next_patch() {
     local major minor patch
     IFS=. read -r major minor patch <<< "$1"
+    if [ "$patch" -ge 999999999 ]; then
+        echo "patch $patch is the highest this script can bump" >&2
+        exit 1
+    fi
     echo "$major.$minor.$((patch + 1))"
 }
 

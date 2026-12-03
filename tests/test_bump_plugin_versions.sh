@@ -135,6 +135,29 @@ check "stops on a client version that ends in a newline" fail \
     "$CLAUDE=1.3.11" \
     "$CLAUDE" '{"version":"1.3.11"}' "$ANTIGRAVITY" '{"version":"1.3.11\n"}'
 
+check "stops on the highest patch it can write, before writing anything" fail \
+    "$CLAUDE=1.3.999999999 $ANTIGRAVITY=1.3.11" \
+    "$CLAUDE" '{"version":"1.3.999999999"}' "$ANTIGRAVITY" '{"version":"1.3.11"}'
+
+# A relative repository root is the directory under the current one, even when CDPATH names another.
+check_ignores_cdpath() {
+    local base status=0
+    base="$(mktemp -d)"
+    write_manifests "$base/here/repo" "$CLAUDE" '{"version":"1.3.11"}'
+    write_manifests "$base/elsewhere/repo" "$CLAUDE" '{"version":"2.0.0"}'
+    (cd "$base/here" && CDPATH="$base/elsewhere" bash "$BUMP" repo > /dev/null 2>&1) || status=$?
+    if [ "$status" -eq 0 ] \
+        && [ "$(jq -r .version "$base/here/repo/$CLAUDE")" = 1.3.12 ] \
+        && [ "$(jq -r .version "$base/elsewhere/repo/$CLAUDE")" = 2.0.0 ]; then
+        pass=$((pass + 1))
+    else
+        fail=$((fail + 1))
+        echo "FAIL: ignores CDPATH: exit $status, here $(jq -r .version "$base/here/repo/$CLAUDE"), elsewhere $(jq -r .version "$base/elsewhere/repo/$CLAUDE")"
+    fi
+    rm -rf "$base"
+}
+check_ignores_cdpath
+
 # A bump changes only `version`: every other field of every manifest survives it.
 check_keeps_other_fields() {
     local dir status=0 path ok=yes
