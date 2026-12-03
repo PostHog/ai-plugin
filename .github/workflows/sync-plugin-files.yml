@@ -52,10 +52,12 @@ jobs:
           fi
           echo "has_changes=true" >> "$GITHUB_OUTPUT"
 
-          # Bump patch version in plugin manifests
+          # Bump patch version in plugin manifests. Skip a manifest without a version, and let a failed
+          # bump stop the step (bash -e) so no half-written .tmp file reaches the sync PR.
           for f in .claude-plugin/plugin.json .cursor-plugin/plugin.json .codex-plugin/plugin.json .antigravity-plugin/plugin.json gemini-extension.json telemetry/.claude-plugin/plugin.json; do
-            if [ -f "$f" ]; then
-              jq '.version |= (split(".") | .[2] = (.[2] | tonumber + 1 | tostring) | join("."))' "$f" > "$f.tmp" && mv "$f.tmp" "$f"
+            if [ -f "$f" ] && jq -e '.version' "$f" > /dev/null; then
+              jq '.version |= (split(".") | .[2] = (.[2] | tonumber + 1 | tostring) | join("."))' "$f" > "$f.tmp"
+              mv "$f.tmp" "$f"
             fi
           done
 

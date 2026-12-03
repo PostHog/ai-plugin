@@ -44,7 +44,7 @@ To do: we are asking Cursor whether the listing can update automatically. Not de
 
 ## Antigravity
 
-The Antigravity Marketplace lists the plugin that `.antigravity-plugin/plugin.json` describes. Google lists a plugin only when that manifest has `name`, `displayName`, `description`, `version`, `logo`, `suggestedPrompts` and `author`, and `agy plugin validate` finds no warning on an Antigravity file. CI checks both, so a merged change keeps the plugin listable.
+The Antigravity Marketplace lists the plugin that `.antigravity-plugin/plugin.json` describes. Google lists a plugin only when that manifest has `name`, `displayName`, `description`, `version`, `logo`, `suggestedPrompts` and `author`, and `agy plugin validate` finds no warning on an Antigravity file. The required `tests` job checks the fields. The `antigravity` job runs `agy plugin validate`, but it is not a required check, so read its result before you merge.
 
 To get listed, or listed again, submit the [Antigravity Marketplace partner intake form](https://forms.gle/2EX5RFYPoJe1UgxR9). [Google's plugin guide](https://antigravity.google/docs/build-plugins/) covers the fields and the form.
 
