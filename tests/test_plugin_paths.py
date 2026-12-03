@@ -7,6 +7,7 @@ without updating a manifest is therefore silent until a session ends.
 
 import json
 import re
+from xml.etree import ElementTree
 from pathlib import Path
 
 import pytest
@@ -165,6 +166,52 @@ def test_marketplace_versions_match_manifests():
         )
 
 
+# The posthog plugin's manifest for each other client. The daily sync bumps them with Claude Code's.
+CLIENT_MANIFESTS = [
+    ".cursor-plugin/plugin.json",
+    ".codex-plugin/plugin.json",
+    ".antigravity-plugin/plugin.json",
+    "gemini-extension.json",
+]
+
+
+@pytest.mark.parametrize("manifest", CLIENT_MANIFESTS)
+def test_client_manifest_version_matches_claude_code(manifest):
+    expected = json.loads((REPO_ROOT / ".claude-plugin" / "plugin.json").read_text())["version"]
+    assert json.loads((REPO_ROOT / manifest).read_text()).get("version") == expected, (
+        f"{manifest}: add it to the version bump in .github/workflows/sync-plugin-files.yml"
+    )
+
+
+def _non_empty_string(value):
+    return isinstance(value, str) and value.strip() != ""
+
+
+def _author(value):
+    if isinstance(value, dict):
+        url = value.get("url", "https://")
+        return _non_empty_string(value.get("name")) and isinstance(url, str) and url.startswith("https://")
+    return _non_empty_string(value)
+
+
+# Antigravity's Marketplace lists a plugin only with all of these. `agy plugin validate` checks only some.
+ANTIGRAVITY_MARKETPLACE_FIELDS = {
+    "name": lambda value: isinstance(value, str) and re.fullmatch(r"[a-z0-9]+(-[a-z0-9]+)*", value),
+    "displayName": _non_empty_string,
+    "description": _non_empty_string,
+    "version": lambda value: isinstance(value, str) and re.fullmatch(r"\d+\.\d+\.\d+", value),
+    "logo": _non_empty_string,
+    "suggestedPrompts": lambda value: isinstance(value, list) and 1 <= len(value) <= 3 and all(map(_non_empty_string, value)),
+    "author": _author,
+}
+
+
+def test_antigravity_manifest_has_every_marketplace_field():
+    manifest = json.loads((REPO_ROOT / ".antigravity-plugin" / "plugin.json").read_text())
+    invalid = [field for field, valid in ANTIGRAVITY_MARKETPLACE_FIELDS.items() if not valid(manifest.get(field))]
+    assert invalid == [], f"missing or invalid for the Antigravity Marketplace: {invalid}"
+
+
 # The consumer value every client sends. The MCP server keys `learn` on it.
 CONSUMER_HEADERS = {"x-posthog-mcp-consumer": "plugin-learn"}
 
@@ -290,6 +337,22 @@ def test_codex_images_are_square():
         svg = (REPO_ROOT / interface[key]).read_text()
         width, height = re.search(r'viewBox="\S+ \S+ (\S+) (\S+)"', svg).groups()
         assert width == height, f"{key}: {interface[key]} is {width} by {height}"
+
+
+def test_antigravity_readme_covers_what_the_marketplace_shows():
+    # The Marketplace shows this README before install: setup prerequisites, included tools, and example workflows.
+    readme = (REPO_ROOT / ".antigravity-plugin" / "README.md").read_text()
+    sections = dict(re.findall(r"^## (.+)\n((?:(?!^## ).*\n?)*)", readme, re.M))
+    empty = [heading for heading in ("What you need", "What's included", "Try it") if not sections.get(heading, "").strip()]
+    assert empty == [], f"missing or empty sections: {empty}"
+
+
+def test_antigravity_logo_is_square_and_at_least_128_px():
+    # The Antigravity Marketplace asks for a square logo of at least 128x128.
+    logo = json.loads((REPO_ROOT / ".antigravity-plugin" / "plugin.json").read_text())["logo"]
+    root = ElementTree.parse(REPO_ROOT / logo).getroot()
+    width, height = (float(root.attrib[side].removesuffix("px")) for side in ("width", "height"))
+    assert width == height >= 128, f"{logo} is {width} by {height}"
 
 
 PLUGIN_MANIFESTS = [

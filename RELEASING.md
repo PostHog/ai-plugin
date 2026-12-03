@@ -7,6 +7,7 @@ Merging to `main` is not always enough. Some AI clients install the plugin strai
 | People who installed from this repo with the README's commands (Claude Code, Claude Cowork, Codex CLI, Gemini CLI, Antigravity, Grok) | This repo. They get a change when their client next updates the plugin. | Nothing |
 | People who installed from Anthropic (the Claude Code marketplace or the directory on claude.ai) | A commit of this repo that Anthropic chose | [Ask Anthropic](#anthropic) |
 | People who installed from the Cursor Marketplace | Cursor's copy | [Email Cursor](#cursor) |
+| People who installed from the Antigravity Marketplace | Google's zip of this plugin, taken when Google last built it | [Get Google to rebuild it](#antigravity) |
 
 ## Changing the plugin
 
@@ -40,6 +41,20 @@ The Cursor Marketplace serves its own copy and re-indexes it on request.
 2. Done when they confirm.
 
 To do: we are asking Cursor whether the listing can update automatically. Not decided yet.
+
+## Antigravity
+
+The Antigravity Marketplace lists the plugin that `.antigravity-plugin/plugin.json` describes. Google lists a plugin only when that manifest has `name`, `displayName`, `description`, `version`, `logo`, `suggestedPrompts` and `author`, and `agy plugin validate` finds no warning on an Antigravity file. The required `tests` job checks the fields. The `antigravity` job runs `agy plugin validate`, but it is not a required check, so read its result before you merge.
+
+The listing should show `.antigravity-plugin/README.md` before install (Google's guide allows it there, but we have not seen it on a live listing), and the logo `assets/posthog-logomark-antigravity.svg`, which sits on a white tile so it reads on dark themes. Keep both current.
+
+To get listed, or listed again, submit the [Antigravity Marketplace partner intake form](https://forms.gle/2EX5RFYPoJe1UgxR9). [Google's plugin guide](https://antigravity.google/docs/build-plugins/) covers the fields and the form.
+
+Google does not serve this repo to Marketplace users. It builds a zip of the plugin, hosts it at `https://www.gstatic.com/antigravity/plugins-partners/<name>/`, and pins it by version and sha256 in the [partner catalog](https://www.gstatic.com/antigravity/plugins-partners/marketplace.json). A merge here reaches those users only when Google rebuilds the zip.
+
+1. Check what users get: find `posthog` in the partner catalog and read its `version`.
+2. If it is older than the version you need, ask Google to rebuild it. Google documents no way to ask, so use the contact from the intake form's reply.
+3. Done when the catalog shows the new version.
 
 ## Not this plugin: the PostHog listing in ChatGPT and Codex
 
