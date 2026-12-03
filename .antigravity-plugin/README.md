@@ -9,11 +9,12 @@ Ask your agent about your product data and change it without leaving Antigravity
 
 ## Install
 
-- **Antigravity App or IDE:** open **Customizations → Marketplace**, find **PostHog**, and install it.
+- **Antigravity App:** open **Customizations → Marketplace**, find **PostHog**, and install it.
 - **Antigravity CLI:**
     ```bash
     agy plugin install https://github.com/PostHog/ai-plugin
     ```
+- **Antigravity IDE:** run the CLI command above. It installs the plugin into `~/.gemini/config/plugins/`, which the IDE loads in every window.
 
 ## Sign in
 
@@ -38,7 +39,11 @@ What are the results of the checkout-flow experiment?
 
 ## Self-hosted PostHog
 
-The plugin connects to PostHog Cloud, and its server address can't be changed. For a self-hosted instance, skip the plugin and add your instance as your own MCP server: open **MCP Servers → Manage MCP Servers → View raw config**, and add an entry under `mcpServers` whose `serverUrl` is your instance's MCP endpoint.
+The plugin connects to PostHog Cloud, and its server address can't be changed. For a self-hosted instance, skip the plugin and add your instance as your own MCP server, with `serverUrl` set to your instance's MCP endpoint, in your MCP config:
+
+- **Antigravity App:** **Customizations → Installed**, then **Copy Config File Path** in the **MCP Servers** section.
+- **Antigravity CLI:** `~/.gemini/config/mcp_config.json`, or `<workspace>/.agents/mcp_config.json` for one workspace.
+- **Antigravity IDE:** **MCP Servers → Manage MCP Servers → View raw config** in the agent panel's **…** menu.
 
 ## Help
 
