@@ -235,6 +235,9 @@ error-tracking-assignment-rules-list
 error-tracking-bypass-rules-list
 error-tracking-grouping-rules-list
 error-tracking-issues-tag-definitions-retrieve
+error-tracking-platform-alerts-destinations-list
+error-tracking-platform-alerts-list
+error-tracking-platform-alerts-retrieve
 error-tracking-recommendations-list
 error-tracking-releases-list
 error-tracking-releases-retrieve
