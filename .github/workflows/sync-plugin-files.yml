@@ -52,12 +52,8 @@ jobs:
           fi
           echo "has_changes=true" >> "$GITHUB_OUTPUT"
 
-          # Bump patch version in plugin manifests
-          for f in .claude-plugin/plugin.json .cursor-plugin/plugin.json .codex-plugin/plugin.json .antigravity-plugin/plugin.json gemini-extension.json telemetry/.claude-plugin/plugin.json; do
-            if [ -f "$f" ]; then
-              jq '.version |= (split(".") | .[2] = (.[2] | tonumber + 1 | tostring) | join("."))' "$f" > "$f.tmp" && mv "$f.tmp" "$f"
-            fi
-          done
+          # Bump the plugin version and give every client manifest the same one.
+          bash scripts/bump-plugin-versions.sh
 
           # Keep marketplace.json in sync with the plugin manifests. Match each
           # entry by name: an install pins the version, so an entry that misses
