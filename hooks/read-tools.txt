@@ -96,6 +96,12 @@ billing-limits-get
 billing-overview-get
 billing-product-get
 billing-products-summary-get
+billing-project-features-get
+billing-project-products-summary-get
+billing-project-spend-timeseries-get
+billing-project-usage-status-get
+billing-project-usage-summary-get
+billing-project-usage-timeseries-get
 billing-projects-list
 billing-spend-get
 billing-spend-summary-get
@@ -155,6 +161,7 @@ code-review-reviews-get
 code-review-reviews-list
 code-review-reviews-pr-status
 cohorts-list
+cohorts-realtime-join-prepare
 cohorts-retrieve
 comment-count
 comment-get
