@@ -30,6 +30,7 @@ activity-summary-search
 activity-summary-versions-list
 advanced-activity-logs-filters
 advanced-activity-logs-list
+aeo-brands-detail-get
 aeo-brands-get
 aeo-brands-list
 aeo-engines-list
@@ -42,11 +43,15 @@ aeo-prompts-check-get
 aeo-prompts-checks-list
 aeo-prompts-citations-list
 aeo-prompts-get
+aeo-prompts-head-to-head-prompts-get
 aeo-prompts-list
+aeo-prompts-movers-get
 aeo-prompts-overview-get
 aeo-prompts-rankings-get
+aeo-prompts-search-detail-get
 aeo-prompts-stats-get
 aeo-prompts-suggestion-get
+aeo-prompts-topic-brand-prompts-get
 aeo-prompts-topics-list
 aeo-prompts-versions-list
 aeo-setup-context-get
