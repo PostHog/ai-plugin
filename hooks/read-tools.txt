@@ -108,6 +108,7 @@ billing-project-usage-status-get
 billing-project-usage-summary-get
 billing-project-usage-timeseries-get
 billing-projects-list
+billing-self-build-cost-get
 billing-spend-get
 billing-spend-summary-get
 billing-spend-timeseries-get
@@ -326,6 +327,7 @@ field-notes-list
 file-download-batch-exports-count-rows-create
 file-download-batch-exports-retrieve
 file-system-list
+file-system-most-viewed-list
 generate-app-url
 get-llm-total-costs-for-project
 groups-find
