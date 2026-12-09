@@ -206,6 +206,7 @@ dashboard-templates-retrieve
 dashboard-widget-catalog-list
 dashboard-widgets-run
 dashboards-get-all
+dashboards-v2-boards-list
 data-catalog-certification-certify-prepare
 data-catalog-certification-deprecate-prepare
 data-catalog-metric-approve-prepare
