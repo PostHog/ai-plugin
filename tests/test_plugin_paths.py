@@ -179,7 +179,7 @@ CLIENT_MANIFESTS = [
 def test_client_manifest_version_matches_claude_code(manifest):
     expected = json.loads((REPO_ROOT / ".claude-plugin" / "plugin.json").read_text())["version"]
     assert json.loads((REPO_ROOT / manifest).read_text()).get("version") == expected, (
-        f"{manifest}: add it to the version bump in .github/workflows/sync-plugin-files.yml"
+        f"{manifest}: add it to CLIENTS in scripts/bump-plugin-versions.sh"
     )
 
 
