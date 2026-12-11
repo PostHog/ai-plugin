@@ -66,7 +66,7 @@ The steps are here because the listing has no repo of its own. Use them only whe
 
 1. On OpenAI's platform, open Plugins, then PostHog, and download the zip of the published version.
 2. Unzip it, make the change, and raise `version` in the zip's own `.codex-plugin/plugin.json`. Do not copy files from this repo into it.
-3. Zip it from a terminal so the hidden files are included: `zip -r posthog-<version>.zip .codex-plugin .mcp.json assets`.
+3. Zip it from a terminal so the hidden files are included: `zip -r posthog-<version>.zip .codex-plugin .mcp.json assets`. If you added anything else at the top level, such as a `skills` folder, add its name to the end of the command. The zip leaves out anything you don't name.
 4. Select "Create draft from ZIP" and upload it.
 5. Select "Submit for review" and wait for "Approved". Version 2.0.3 took one night.
 6. Select "Publish plugin". Approval does not publish.
