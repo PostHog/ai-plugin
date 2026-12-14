@@ -25,12 +25,12 @@ def _agy(home, *args):
     return result.stdout
 
 
-def test_validate_finds_native_manifest_with_mcp_and_no_hooks(tmp_path):
+def test_validate_finds_native_manifest_with_mcp_and_the_root_hooks(tmp_path):
     report = json.loads(_agy(tmp_path, "validate", str(REPO_ROOT), "--json"))
     assert (report["manifest"], report["components"]["mcpServers"], report["components"]["hooks"]) == (
         ".antigravity-plugin/plugin.json",
         1,
-        0,
+        1,
     )
 
 

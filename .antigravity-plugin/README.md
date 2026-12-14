@@ -30,6 +30,7 @@ In the CLI, run `/plugin`, expand **posthog** under **Installed**, and choose **
 ## What's included
 
 - **The PostHog MCP server** (`posthog_posthog`). It covers product analytics and SQL, feature flags, experiments, error tracking, session replay, surveys, dashboards and insights, LLM analytics, logs, and PostHog's docs. The server loads the instructions for each product when the agent needs them.
+- **A write approval hook.** PostHog runs reads and writes through one `exec` tool, so the plugin's `hooks.json` asks you before sensitive writes, such as deleting data, changing a feature flag, or launching an experiment or survey, even when you chose **Always allow** for the tool. Reads run as usual. The hook needs `bash`, so it doesn't run on Windows. Set `POSTHOG_MCP_EXEC_GATE_DENY="*"` to be asked before every write, `POSTHOG_MCP_EXEC_GATE_ALLOW` to a comma-separated list of tool globs to skip the prompt for them, or `POSTHOG_MCP_EXEC_GATE_DISABLE=1` to turn the hook off.
 - **The `error-analyzer` subagent.** It ranks recent errors by how many users they hit, looks for patterns, and recommends fixes.
 
 ## Try it

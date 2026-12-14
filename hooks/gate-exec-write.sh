@@ -255,6 +255,9 @@ not_a_known_read() {
     ask "The PostHog exec command is not a known read — approve to run."
 }
 
+# Antigravity sets PLUGIN_ROOT too, so hooks/antigravity-gate-exec-write.sh
+# unsets it before calling this script.
+#
 # Codex compatibility: Codex's PreToolUse protocol does not support
 # `permissionDecision: "ask"` (it is parsed then rejected as unsupported), so
 # Codex runs this script through hooks/codex-gate-exec-write.sh instead. Skip the
