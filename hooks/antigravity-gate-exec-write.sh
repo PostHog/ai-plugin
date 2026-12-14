@@ -117,9 +117,11 @@ if (( server_count > 1 || tool_count > 1 || eager_calls > 1 || (lazy_call && eag
 fi
 
 # gate-exec-write.sh reads `"command"` from the raw JSON. When Antigravity
-# passes the arguments as an escaped string, that key is not there, so the
-# call can't be checked.
-if [[ "$variant" != -read && ! "$input" =~ \"command\"[[:space:]]*: ]]; then
+# passes the arguments as an escaped string, the real command is hidden inside
+# it, and any `"command"` key the gate finds elsewhere is a decoy, so the call
+# can't be checked.
+string_args_re='"([Aa]rguments)"[[:space:]]*:[[:space:]]*"'
+if [[ "$variant" != -read && ( "$input" =~ $string_args_re || ! "$input" =~ \"command\"[[:space:]]*: ) ]]; then
     force_ask "The PostHog exec command could not be checked — approve to run."
 fi
 

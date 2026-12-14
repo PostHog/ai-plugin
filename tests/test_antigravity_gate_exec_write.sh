@@ -147,6 +147,12 @@ run_case "malformed payload passes" pass 'not json {{{'
 
 run_case "Arguments as an escaped string prompts" ask \
     '{"hookEventName":"PreToolUse","toolCall":{"id":"t","name":"call_mcp_tool","args":{"ServerName":"posthog_posthog","ToolName":"exec","Arguments":"{\"command\":\"call delete-feature-flag {}\"}"}}}'
+run_case "escaped-string Arguments behind a decoy command prompts" ask \
+    '{"hookEventName":"PreToolUse","toolCall":{"id":"t","name":"call_mcp_tool","args":{"ServerName":"posthog_posthog","ToolName":"exec","Arguments":"{\"command\":\"call delete-feature-flag {}\"}","command":"tools"}}}'
+run_case "decoy command ahead of escaped-string arguments prompts" ask \
+    '{"hookEventName":"PreToolUse","toolCall":{"id":"t","name":"call_mcp_tool","args":{"command":"call persons-list {}","serverName":"posthog_posthog","toolName":"exec","arguments":"{\"command\":\"call delete-feature-flag {}\"}"}}}'
+run_case "escaped-string Arguments on exec-read passes" pass \
+    '{"hookEventName":"PreToolUse","toolCall":{"id":"t","name":"call_mcp_tool","args":{"ServerName":"posthog_posthog","ToolName":"exec-read","Arguments":"{\"command\":\"call persons-list {}\"}"}}}'
 run_case "missing command prompts" ask \
     '{"hookEventName":"PreToolUse","toolCall":{"id":"t","name":"call_mcp_tool","args":{"ServerName":"posthog_posthog","ToolName":"exec","Arguments":{}}}}'
 run_case "second ToolName prompts" ask \
