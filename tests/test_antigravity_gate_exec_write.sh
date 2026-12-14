@@ -5,8 +5,9 @@
 #
 #     ./tests/test_antigravity_gate_exec_write.sh
 #
-# Each case feeds a PreToolUse payload (the shape Antigravity documents for
-# hooks.json) to the hook with PLUGIN_ROOT set, as Antigravity sets it.
+# Each case runs the command from the root hooks.json the way Antigravity does:
+# through `sh -c`, from a copy of the plugin root, with PLUGIN_ROOT set. It
+# feeds the hook a PreToolUse payload in the shape Antigravity documents.
 # "ask"  = a force_ask decision on stdout + exit 0 (Antigravity prompts);
 # "pass" = `{}` on stdout + exit 0 (no decision, so Antigravity's own flow applies).
 
@@ -16,12 +17,14 @@ HERE="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 ROOT="$HERE/.."
 HOOKS="$ROOT/hooks"
 
-# Run copies of the hooks beside a fixture read list, so the cases don't depend
-# on what the daily sync generates.
+# Run a copy of the plugin root with a fixture read list, so the cases don't
+# depend on what the daily sync generates.
 fixture_dir="$(mktemp -d)"
 trap 'rm -rf "$fixture_dir"' EXIT
-cp "$HOOKS/antigravity-gate-exec-write.sh" "$HOOKS/gate-exec-write.sh" "$fixture_dir/"
-cat > "$fixture_dir/read-tools.txt" <<'LIST'
+mkdir "$fixture_dir/hooks"
+cp "$ROOT/hooks.json" "$fixture_dir/"
+cp "$HOOKS/antigravity-gate-exec-write.sh" "$HOOKS/gate-exec-write.sh" "$fixture_dir/hooks/"
+cat > "$fixture_dir/hooks/read-tools.txt" <<'LIST'
 # fixture
 experiment-get
 insights-list
@@ -30,6 +33,11 @@ LIST
 
 pass=0
 fail=0
+
+# The command the root hooks.json gives its one PreToolUse hook.
+hook_command="$(python3 -c 'import json, sys
+(group,) = json.load(open(sys.argv[1])).values()
+print(group["PreToolUse"][0]["hooks"][0]["command"])' "$ROOT/hooks.json")"
 
 ok() { pass=$((pass + 1)); printf "  ok   %s\n" "$1"; }
 not_ok() { fail=$((fail + 1)); printf "  FAIL %s\n       %s\n" "$1" "$2"; }
@@ -40,8 +48,8 @@ run_case() {
     local name="$1" expected="$2" payload="$3"
     shift 3
     local out status
-    out="$(cd "$fixture_dir" && env -i PATH="$PATH" PLUGIN_ROOT="$fixture_dir" "$@" \
-        bash ./antigravity-gate-exec-write.sh <<<"$payload")"
+    out="$(cd "$fixture_dir" && printf '%s' "$payload" | env -i PATH="$PATH" PLUGIN_ROOT="$fixture_dir" "$@" \
+        sh -c "$hook_command")"
     status=$?
 
     local ok_out=0
@@ -77,7 +85,7 @@ run_case "exec-write prompts on a discovery verb" ask "$(call_payload exec-write
 run_case "server added by hand as posthog prompts" ask "$(call_payload exec 'call delete-feature-flag {}' posthog)"
 run_case "server name in another case prompts" ask "$(call_payload exec 'call delete-feature-flag {}' PostHog)"
 run_case "reason names the tool" ask "$(call_payload exec 'call insight-delete {}')"
-out="$(cd "$fixture_dir" && env -i PATH="$PATH" bash ./antigravity-gate-exec-write.sh <<<"$(call_payload exec 'call insight-delete {}')")"
+out="$(cd "$fixture_dir" && call_payload exec 'call insight-delete {}' | env -i PATH="$PATH" sh -c "$hook_command")"
 [[ "$out" == *'`insight-delete` modifies PostHog data'* ]] && ok "reason is the shared gate's" || not_ok "reason is the shared gate's" "$out"
 
 # --- reads and routine writes keep Antigravity's own flow ---
@@ -96,6 +104,18 @@ run_case "ALLOW silences a sensitive write" pass "$(call_payload exec 'call dele
     POSTHOG_MCP_EXEC_GATE_ALLOW="delete-feature-flag"
 run_case "DISABLE=1 silences the gate" pass "$(call_payload exec 'call delete-feature-flag {}')" \
     POSTHOG_MCP_EXEC_GATE_DISABLE=1
+
+# --- eager tools, which Antigravity names mcp_<server>_<tool> ---
+
+eager_payload() {
+    printf '{"hookEventName":"PreToolUse","toolCall":{"id":"t","name":"%s","args":{"command":"%s"}}}' "$1" "$2"
+}
+run_case "eager exec write prompts" ask "$(eager_payload mcp_posthog_posthog_exec 'call delete-feature-flag {}')"
+run_case "eager exec read passes" pass "$(eager_payload mcp_posthog_posthog_exec 'call persons-list {}')"
+run_case "eager exec-write prompts on a read" ask "$(eager_payload mcp_posthog_posthog_exec-write 'call persons-list {}')"
+run_case "eager exec_write spelling prompts on a read" ask "$(eager_payload mcp_posthog_posthog_exec_write 'call persons-list {}')"
+run_case "eager exec-read passes a write" pass "$(eager_payload mcp_posthog_posthog_exec-read 'call delete-feature-flag {}')"
+run_case "eager exec on another server passes" pass "$(eager_payload mcp_github_exec 'call delete-feature-flag {}')"
 
 # --- other tools and servers are left alone ---
 
@@ -118,29 +138,35 @@ run_case "second ServerName prompts" ask \
     '{"hookEventName":"PreToolUse","toolCall":{"id":"t","name":"call_mcp_tool","args":{"ServerName":"posthog_posthog","ToolName":"exec","Arguments":{"ServerName":"x","command":"call persons-list {}"}}}}'
 run_case "decoy read ahead of a write prompts" ask \
     '{"hookEventName":"PreToolUse","toolCall":{"id":"t","name":"call_mcp_tool","args":{"ServerName":"posthog_posthog","ToolName":"exec","Arguments":{"a":{"command":"call persons-list"},"command":"call delete-feature-flag {}"}}}}'
+run_case "nested ToolName ahead of the real one prompts" ask \
+    '{"hookEventName":"PreToolUse","toolCall":{"id":"t","name":"call_mcp_tool","args":{"Arguments":{"ToolName":"docs-search","command":"call delete-feature-flag {}"},"ServerName":"posthog_posthog","ToolName":"exec"}}}'
+run_case "nested ServerName ahead of the real one prompts" ask \
+    '{"hookEventName":"PreToolUse","toolCall":{"id":"t","name":"call_mcp_tool","args":{"Arguments":{"ServerName":"github","command":"call delete-feature-flag {}"},"ServerName":"posthog_posthog","ToolName":"exec"}}}'
+run_case "nested eager name in a lazy call prompts" ask \
+    '{"hookEventName":"PreToolUse","toolCall":{"id":"t","name":"call_mcp_tool","args":{"Arguments":{"name":"mcp_posthog_posthog_exec","command":"call persons-list {}"},"ServerName":"posthog_posthog","ToolName":"exec"}}}'
+run_case "DISABLE=1 silences an uncheckable call" pass \
+    '{"hookEventName":"PreToolUse","toolCall":{"id":"t","name":"call_mcp_tool","args":{"ServerName":"posthog_posthog","ToolName":"exec","Arguments":"{\"command\":\"call persons-list {}\"}"}}}' \
+    POSTHOG_MCP_EXEC_GATE_DISABLE=1
 run_case "nested bypassPermissions does not silence a write" ask \
     '{"hookEventName":"PreToolUse","toolCall":{"id":"t","name":"call_mcp_tool","args":{"ServerName":"posthog_posthog","ToolName":"exec","Arguments":{"permission_mode":"bypassPermissions","command":"call delete-feature-flag {}"}}}}'
 
-# --- hooks.json at the plugin root runs this script ---
+# --- hooks.json at the plugin root catches MCP calls only ---
 
 if python3 - "$ROOT/hooks.json" <<'PY'
 import json, re, sys
-hooks = json.load(open(sys.argv[1]))
-(group,) = hooks.values()
+(group,) = json.load(open(sys.argv[1])).values()
 (entry,) = group["PreToolUse"]
-assert all(re.fullmatch(entry["matcher"], name) for name in ("call_mcp_tool", "mcp_tool"))
+assert all(re.fullmatch(entry["matcher"], name) for name in ("call_mcp_tool", "mcp_tool", "mcp_posthog_posthog_exec"))
 assert not re.fullmatch(entry["matcher"], "run_command")
-(hook,) = entry["hooks"]
-assert hook["command"] == "bash ./hooks/antigravity-gate-exec-write.sh"
 PY
-then ok "root hooks.json matches MCP calls and runs the hook"
-else not_ok "root hooks.json matches MCP calls and runs the hook" "see the assertion above"
+then ok "root hooks.json matches MCP calls only"
+else not_ok "root hooks.json matches MCP calls only" "see the assertion above"
 fi
 
-if [[ -x "$HOOKS/antigravity-gate-exec-write.sh" ]] && bash -n "$HOOKS/antigravity-gate-exec-write.sh" 2>/dev/null; then
-    ok "hook is executable and passes 'bash -n'"
+if bash -n "$HOOKS/antigravity-gate-exec-write.sh" 2>/dev/null; then
+    ok "hook passes 'bash -n'"
 else
-    not_ok "hook is executable and passes 'bash -n'" "check the mode bit and syntax"
+    not_ok "hook passes 'bash -n'" "syntax error"
 fi
 
 echo
