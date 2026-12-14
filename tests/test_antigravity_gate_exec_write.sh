@@ -131,7 +131,7 @@ run_case "too many names in a PostHog call prompts" ask \
     "{\"junk\":[${many_names%,}],\"toolCall\":{\"id\":\"t\",\"name\":\"call_mcp_tool\",\"args\":{\"ServerName\":\"posthog_posthog\",\"ToolName\":\"exec\",\"Arguments\":{\"command\":\"call persons-list {}\"}}}}"
 run_case "too many names in another call passes" pass \
     "{\"junk\":[${many_names%,}],\"toolCall\":{\"id\":\"t\",\"name\":\"call_mcp_tool\",\"args\":{\"ServerName\":\"github\",\"ToolName\":\"list\",\"Arguments\":{}}}}"
-run_case "payload over 1 MiB naming PostHog prompts" ask \
+run_case "payload over 256 KiB naming PostHog prompts" ask \
     "{\"lastUserInput\":\"$big_prompt$big_prompt$big_prompt$big_prompt$big_prompt$big_prompt\",\"toolCall\":{\"id\":\"t\",\"name\":\"call_mcp_tool\",\"args\":{\"ServerName\":\"posthog_posthog\",\"ToolName\":\"exec\",\"Arguments\":{\"command\":\"call persons-list {}\"}}}}"
 
 # --- other tools and servers are left alone ---

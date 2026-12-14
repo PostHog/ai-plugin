@@ -50,8 +50,8 @@ input="$(cat)"
 
 # Past these limits the payload is not checked, so the hook stays well inside
 # its timeout: a payload that mentions PostHog prompts, and any other passes.
-max_bytes=1048576
-max_matches=64
+max_bytes=262144
+max_matches=16
 too_big() {
     shopt -s nocasematch
     [[ "$input" == *posthog* ]] && force_ask "The PostHog exec call is too large to check — approve to run."
