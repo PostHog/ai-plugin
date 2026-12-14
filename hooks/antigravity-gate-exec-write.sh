@@ -48,22 +48,16 @@ fi
 
 input="$(cat)"
 
-# Prints every string value of a key matching the regex $1, one per line,
-# wherever it sits in the JSON. Names are plain identifiers, so a value ends at
-# its first quote.
-values_of() {
-    local rest="$input" re="\"($1)\"[[:space:]]*:[[:space:]]*\"([^\"]*)\""
-    while [[ "$rest" =~ $re ]]; do
-        printf '%s\n' "${BASH_REMATCH[2]}"
-        rest="${rest#*"${BASH_REMATCH[0]}"}"
-    done
+# Past these limits the payload is not checked, so the hook stays well inside
+# its timeout: a payload that mentions PostHog prompts, and any other passes.
+max_bytes=1048576
+max_matches=64
+too_big() {
+    shopt -s nocasematch
+    [[ "$input" == *posthog* ]] && force_ask "The PostHog exec call is too large to check — approve to run."
+    pass
 }
-
-# Antigravity names call_mcp_tool's arguments ServerName and ToolName; the
-# camelCase spellings cover a payload built from the step's protojson.
-servers="$(values_of 'ServerName|serverName')"
-tools="$(values_of 'ToolName|toolName')"
-names="$(values_of name)"
+(( ${#input} <= max_bytes )) || too_big
 
 # The plugin's server is `posthog_posthog`; a server added by hand is usually `posthog`.
 server_re='^(.*_)?[Pp][Oo][Ss][Tt][Hh][Oo][Gg]$'
@@ -71,25 +65,48 @@ tool_re='^exec(-read|-write)?$'
 eager_re='^mcp_(.*_)?[Pp][Oo][Ss][Tt][Hh][Oo][Gg]_exec([-_]read|[-_]write)?$'
 
 server_count=0 tool_count=0 posthog_server=0 exec_tools=0 eager_calls=0 variant=""
-while IFS= read -r value; do
-    [[ -n "$value" ]] || continue
-    server_count=$((server_count + 1))
-    [[ "$value" =~ $server_re ]] && posthog_server=1
-done <<<"$servers"
-while IFS= read -r value; do
-    [[ -n "$value" ]] || continue
-    tool_count=$((tool_count + 1))
-    if [[ "$value" =~ $tool_re ]]; then
-        exec_tools=1
-        variant="${BASH_REMATCH[1]}"
-    fi
-done <<<"$tools"
-while IFS= read -r value; do
-    if [[ "$value" =~ $eager_re ]]; then
-        eager_calls=$((eager_calls + 1))
-        variant="${BASH_REMATCH[2]/_/-}"
-    fi
-done <<<"$names"
+
+# Reads every string value of a key matching the regex $1, wherever it sits in
+# the JSON, and counts it as kind $2. Names are plain identifiers, so a value
+# ends at its first quote. Each match hands the regex only the text after it,
+# and the match count is capped, so the scan stays bounded. It needs no temp files.
+scan() {
+    local rest="$input" value matches=0
+    local re="\"($1)\"[[:space:]]*:[[:space:]]*\"([^\"]*)\"(.*)"
+    while [[ "$rest" =~ $re ]]; do
+        matches=$((matches + 1))
+        (( matches <= max_matches )) || too_big
+        value="${BASH_REMATCH[2]}"
+        rest="${BASH_REMATCH[3]}"
+        case "$2" in
+            server)
+                server_count=$((server_count + 1))
+                [[ "$value" =~ $server_re ]] && posthog_server=1
+                ;;
+            tool)
+                tool_count=$((tool_count + 1))
+                if [[ "$value" =~ $tool_re ]]; then
+                    exec_tools=1
+                    variant="${BASH_REMATCH[1]}"
+                fi
+                ;;
+            name)
+                if [[ "$value" =~ $eager_re ]]; then
+                    eager_calls=$((eager_calls + 1))
+                    variant="${BASH_REMATCH[2]/_/-}"
+                fi
+                ;;
+        esac
+    done
+}
+
+# Antigravity names call_mcp_tool's arguments ServerName and ToolName; the
+# camelCase spellings cover a payload built from the step's protojson. Eager
+# tools are named mcp_<server>_<tool>, the format agy 1.5.22 builds their names with
+# (`mcp_%s_%s` in its binary).
+scan 'ServerName|serverName' server
+scan 'ToolName|toolName' tool
+scan name name
 
 lazy_call=$(( posthog_server && exec_tools ))
 (( lazy_call || eager_calls )) || pass

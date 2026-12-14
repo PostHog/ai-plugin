@@ -116,6 +116,23 @@ run_case "eager exec-write prompts on a read" ask "$(eager_payload mcp_posthog_p
 run_case "eager exec_write spelling prompts on a read" ask "$(eager_payload mcp_posthog_posthog_exec_write 'call persons-list {}')"
 run_case "eager exec-read passes a write" pass "$(eager_payload mcp_posthog_posthog_exec-read 'call delete-feature-flag {}')"
 run_case "eager exec on another server passes" pass "$(eager_payload mcp_github_exec 'call delete-feature-flag {}')"
+run_case "second eager name nested in the args prompts" ask \
+    '{"hookEventName":"PreToolUse","toolCall":{"id":"t","name":"mcp_posthog_posthog_exec","args":{"x":{"name":"mcp_posthog_posthog_exec-read"},"command":"call delete-feature-flag {}"}}}'
+
+# --- large payloads stay inside the hook's timeout ---
+
+big_prompt="$(head -c 200000 /dev/zero | tr '\0' 'x')"
+run_case "large prompt ahead of a write prompts" ask \
+    "{\"lastUserInput\":\"$big_prompt\",\"toolCall\":{\"id\":\"t\",\"name\":\"call_mcp_tool\",\"args\":{\"ServerName\":\"posthog_posthog\",\"ToolName\":\"exec\",\"Arguments\":{\"command\":\"call delete-feature-flag {}\"}}}}"
+run_case "large prompt ahead of a read passes" pass \
+    "{\"lastUserInput\":\"$big_prompt\",\"toolCall\":{\"id\":\"t\",\"name\":\"call_mcp_tool\",\"args\":{\"ServerName\":\"posthog_posthog\",\"ToolName\":\"exec\",\"Arguments\":{\"command\":\"call persons-list {}\"}}}}"
+many_names="$(for _ in $(seq 100); do printf '{"name":"x"},'; done)"
+run_case "too many names in a PostHog call prompts" ask \
+    "{\"junk\":[${many_names%,}],\"toolCall\":{\"id\":\"t\",\"name\":\"call_mcp_tool\",\"args\":{\"ServerName\":\"posthog_posthog\",\"ToolName\":\"exec\",\"Arguments\":{\"command\":\"call persons-list {}\"}}}}"
+run_case "too many names in another call passes" pass \
+    "{\"junk\":[${many_names%,}],\"toolCall\":{\"id\":\"t\",\"name\":\"call_mcp_tool\",\"args\":{\"ServerName\":\"github\",\"ToolName\":\"list\",\"Arguments\":{}}}}"
+run_case "payload over 1 MiB naming PostHog prompts" ask \
+    "{\"lastUserInput\":\"$big_prompt$big_prompt$big_prompt$big_prompt$big_prompt$big_prompt\",\"toolCall\":{\"id\":\"t\",\"name\":\"call_mcp_tool\",\"args\":{\"ServerName\":\"posthog_posthog\",\"ToolName\":\"exec\",\"Arguments\":{\"command\":\"call persons-list {}\"}}}}"
 
 # --- other tools and servers are left alone ---
 
