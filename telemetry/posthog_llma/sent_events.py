@@ -11,9 +11,10 @@ import os
 import time
 from typing import Optional
 
+from posthog_llma.paths import claude_config_dir
 from posthog_llma.sender import DEFAULT_HOST, send_chunks
 
-SENT_DIR = os.path.expanduser("~/.claude/posthog-llma-sent")
+SENT_DIR = str(claude_config_dir() / "posthog-llma-sent")
 # Claude Code keeps session logs for `cleanupPeriodDays`, 30 days by
 # default. A session whose log is deleted cannot end again, so its record
 # of sent events has no further use.

@@ -1,0 +1,16 @@
+{
+  "posthog-exec-gate": {
+    "PreToolUse": [
+      {
+        "matcher": "call_mcp_tool|mcp_.*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash ./hooks/antigravity-gate-exec-write.sh",
+            "timeout": 5
+          }
+        ]
+      }
+    ]
+  }
+}

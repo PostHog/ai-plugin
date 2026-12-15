@@ -7,6 +7,7 @@ without updating a manifest is therefore silent until a session ends.
 
 import json
 import re
+from xml.etree import ElementTree
 from pathlib import Path
 
 import pytest
@@ -165,14 +166,60 @@ def test_marketplace_versions_match_manifests():
         )
 
 
+# The posthog plugin's manifest for each other client. The daily sync bumps them with Claude Code's.
+CLIENT_MANIFESTS = [
+    ".cursor-plugin/plugin.json",
+    ".codex-plugin/plugin.json",
+    ".antigravity-plugin/plugin.json",
+    "gemini-extension.json",
+]
+
+
+@pytest.mark.parametrize("manifest", CLIENT_MANIFESTS)
+def test_client_manifest_version_matches_claude_code(manifest):
+    expected = json.loads((REPO_ROOT / ".claude-plugin" / "plugin.json").read_text())["version"]
+    assert json.loads((REPO_ROOT / manifest).read_text()).get("version") == expected, (
+        f"{manifest}: add it to CLIENTS in scripts/bump-plugin-versions.sh"
+    )
+
+
+def _non_empty_string(value):
+    return isinstance(value, str) and value.strip() != ""
+
+
+def _author(value):
+    if isinstance(value, dict):
+        url = value.get("url", "https://")
+        return _non_empty_string(value.get("name")) and isinstance(url, str) and url.startswith("https://")
+    return _non_empty_string(value)
+
+
+# Antigravity's Marketplace lists a plugin only with all of these. `agy plugin validate` checks only some.
+ANTIGRAVITY_MARKETPLACE_FIELDS = {
+    "name": lambda value: isinstance(value, str) and re.fullmatch(r"[a-z0-9]+(-[a-z0-9]+)*", value),
+    "displayName": _non_empty_string,
+    "description": _non_empty_string,
+    "version": lambda value: isinstance(value, str) and re.fullmatch(r"\d+\.\d+\.\d+", value),
+    "logo": _non_empty_string,
+    "suggestedPrompts": lambda value: isinstance(value, list) and 1 <= len(value) <= 3 and all(map(_non_empty_string, value)),
+    "author": _author,
+}
+
+
+def test_antigravity_manifest_has_every_marketplace_field():
+    manifest = json.loads((REPO_ROOT / ".antigravity-plugin" / "plugin.json").read_text())
+    invalid = [field for field, valid in ANTIGRAVITY_MARKETPLACE_FIELDS.items() if not valid(manifest.get(field))]
+    assert invalid == [], f"missing or invalid for the Antigravity Marketplace: {invalid}"
+
+
 # The consumer value every client sends. The MCP server keys `learn` on it.
 CONSUMER_HEADERS = {"x-posthog-mcp-consumer": "plugin-learn"}
 
-# Claude Code keys a saved MCP sign-in on the server's type, url and static headers, so changing any of
-# them signs every Claude Code user out. These are the bytes on main before plugin-learn; the new value
-# comes from `headersHelper`, which is not part of that key and overrides a static header of the same name.
+# Claude Code keys a saved MCP sign-in on the server's type, expanded URL and static headers.
+# The URL still expands to the original cloud endpoint when POSTHOG_MCP_URL is unset. The consumer
+# value comes from `headersHelper`, which is not part of that key and overrides the static header.
 CLAUDE_CODE_SIGN_IN_FIELDS = """      "type": "http",
-      "url": "https://mcp.posthog.com/mcp",
+      "url": "${POSTHOG_MCP_URL:-https://mcp.posthog.com/mcp}",
       "headers": {
         "x-posthog-mcp-consumer": "plugin"
       }"""
@@ -182,10 +229,17 @@ def _claude_code_server():
     return json.loads((REPO_ROOT / ".mcp.json").read_text())["mcpServers"]["posthog"]
 
 
+def _claude_code_default_url():
+    # These clients cannot use Claude Code's fallback syntax; compare their literal URL to its default.
+    match = re.fullmatch(r"\$\{POSTHOG_MCP_URL:-([^}]+)\}", _claude_code_server()["url"])
+    assert match, "Claude Code must support POSTHOG_MCP_URL with a cloud default"
+    return match.group(1)
+
+
 def test_claude_code_sign_in_fields_are_unchanged():
     assert CLAUDE_CODE_SIGN_IN_FIELDS in (REPO_ROOT / ".mcp.json").read_text(), (
-        ".mcp.json no longer has the type, url and headers block from main. Changing them signs every "
-        "Claude Code user out; change the header through headersHelper instead."
+        ".mcp.json changed the type, default URL or static headers that preserve existing Claude Code "
+        "sign-ins; change the header through headersHelper instead."
     )
 
 
@@ -197,12 +251,12 @@ def test_claude_code_headers_file_carries_the_consumer_value():
 def test_antigravity_mcp_server_matches_claude_code():
     # Antigravity reads mcp_config.json and names the URL field serverUrl, so it is a second copy of .mcp.json.
     antigravity = json.loads((REPO_ROOT / "mcp_config.json").read_text())["mcpServers"]["posthog"]
-    assert (antigravity["serverUrl"], antigravity["headers"]) == (_claude_code_server()["url"], CONSUMER_HEADERS)
+    assert (antigravity["serverUrl"], antigravity["headers"]) == (_claude_code_default_url(), CONSUMER_HEADERS)
 
 
 def test_cursor_mcp_server_matches_claude_code():
     cursor = json.loads((REPO_ROOT / "mcp.json").read_text())["mcpServers"]["posthog"]
-    assert (cursor["url"], cursor["headers"]) == (_claude_code_server()["url"], CONSUMER_HEADERS)
+    assert (cursor["url"], cursor["headers"]) == (_claude_code_default_url(), CONSUMER_HEADERS)
 
 
 def test_cursor_mcp_server_is_hosted():
@@ -218,6 +272,7 @@ def test_codex_mcp_server_matches_claude_code():
     codex = json.loads((REPO_ROOT / "codex-mcp.json").read_text())["mcpServers"]["posthog"]
     expected = {k: v for k, v in _claude_code_server().items() if k not in ("headers", "headersHelper")}
     expected |= {
+        "url": _claude_code_default_url(),
         "http_headers": CONSUMER_HEADERS,
         "default_tools_approval_mode": "prompt",
         "tools": {"render-ui": {"approval_mode": "approve"}},
@@ -229,6 +284,11 @@ def test_gemini_mcp_server_sends_the_consumer_value():
     args = json.loads((REPO_ROOT / "gemini-extension.json").read_text())["mcpServers"]["posthog"]["args"]
     ((name, value),) = CONSUMER_HEADERS.items()
     assert args[args.index("--header") + 1] == f"{name}:{value}"
+
+
+def test_gemini_mcp_server_supports_the_same_url_override_as_claude_code():
+    args = json.loads((REPO_ROOT / "gemini-extension.json").read_text())["mcpServers"]["posthog"]["args"]
+    assert args[1] == _claude_code_server()["url"]
 
 
 # Cursor runs hooks/hooks.json, but the gate never matches its `MCP:exec` tool name, Cursor does not
@@ -277,6 +337,22 @@ def test_codex_images_are_square():
         svg = (REPO_ROOT / interface[key]).read_text()
         width, height = re.search(r'viewBox="\S+ \S+ (\S+) (\S+)"', svg).groups()
         assert width == height, f"{key}: {interface[key]} is {width} by {height}"
+
+
+def test_antigravity_readme_covers_what_the_marketplace_shows():
+    # The Marketplace shows this README before install: setup prerequisites, included tools, and example workflows.
+    readme = (REPO_ROOT / ".antigravity-plugin" / "README.md").read_text()
+    sections = dict(re.findall(r"^## (.+)\n((?:(?!^## ).*\n?)*)", readme, re.M))
+    empty = [heading for heading in ("What you need", "What's included", "Try it") if not sections.get(heading, "").strip()]
+    assert empty == [], f"missing or empty sections: {empty}"
+
+
+def test_antigravity_logo_is_square_and_at_least_128_px():
+    # The Antigravity Marketplace asks for a square logo of at least 128x128.
+    logo = json.loads((REPO_ROOT / ".antigravity-plugin" / "plugin.json").read_text())["logo"]
+    root = ElementTree.parse(REPO_ROOT / logo).getroot()
+    width, height = (float(root.attrib[side].removesuffix("px")) for side in ("width", "height"))
+    assert width == height >= 128, f"{logo} is {width} by {height}"
 
 
 PLUGIN_MANIFESTS = [

@@ -30,6 +30,7 @@ activity-summary-search
 activity-summary-versions-list
 advanced-activity-logs-filters
 advanced-activity-logs-list
+aeo-brands-detail-get
 aeo-brands-get
 aeo-brands-list
 aeo-engines-list
@@ -38,14 +39,19 @@ aeo-keywords-list
 aeo-keywords-modifiers-get
 aeo-keywords-report-get
 aeo-keywords-suggestion-get
+aeo-prompts-check-get
 aeo-prompts-checks-list
 aeo-prompts-citations-list
 aeo-prompts-get
+aeo-prompts-head-to-head-prompts-get
 aeo-prompts-list
+aeo-prompts-movers-get
 aeo-prompts-overview-get
 aeo-prompts-rankings-get
+aeo-prompts-search-detail-get
 aeo-prompts-stats-get
 aeo-prompts-suggestion-get
+aeo-prompts-topic-brand-prompts-get
 aeo-prompts-topics-list
 aeo-prompts-versions-list
 aeo-setup-context-get
@@ -95,7 +101,14 @@ billing-limits-get
 billing-overview-get
 billing-product-get
 billing-products-summary-get
+billing-project-features-get
+billing-project-products-summary-get
+billing-project-spend-timeseries-get
+billing-project-usage-status-get
+billing-project-usage-summary-get
+billing-project-usage-timeseries-get
 billing-projects-list
+billing-self-build-cost-get
 billing-spend-get
 billing-spend-summary-get
 billing-spend-timeseries-get
@@ -141,6 +154,7 @@ channel-list
 channel-retrieve
 characterize-metric-anomaly
 code-review-approvals-digests-list
+code-review-approvals-project-settings-get
 code-review-approvals-pull-requests-get
 code-review-approvals-pull-requests-list
 code-review-approvals-repositories-get
@@ -153,12 +167,15 @@ code-review-reviews-get
 code-review-reviews-list
 code-review-reviews-pr-status
 cohorts-list
+cohorts-realtime-join-prepare
 cohorts-retrieve
 comment-count
 comment-get
 comment-thread
+comments-link-slack-thread-prepare
 comments-list
 comments-send-to-slack-prepare
+comments-unlink-slack-thread-prepare
 context-wiki-channel-resolve
 context-wiki-page-retrieve
 conversations-list
@@ -168,6 +185,7 @@ conversations-retrieve
 conversations-tickets-list
 conversations-tickets-messages-retrieve
 conversations-tickets-retrieve
+conversations-tickets-tags-list
 conversations-views-list
 conversations-views-retrieve
 cross-project-dashboard-tiles-list
@@ -188,6 +206,7 @@ dashboard-templates-retrieve
 dashboard-widget-catalog-list
 dashboard-widgets-run
 dashboards-get-all
+dashboards-v2-boards-list
 data-catalog-certification-certify-prepare
 data-catalog-certification-deprecate-prepare
 data-catalog-metric-approve-prepare
@@ -198,6 +217,7 @@ data-catalog-relationship-reject-prepare
 data-quality-check-results
 data-quality-check-types
 data-quality-subjects
+data-warehouse-data-health-issues-retrieve
 data-warehouse-source-connect-link
 data-warehouse-stored-credentials-list
 debug-mcp-ui-apps
@@ -229,7 +249,12 @@ error-tracking-assignment-rules-list
 error-tracking-bypass-rules-list
 error-tracking-grouping-rules-list
 error-tracking-issues-tag-definitions-retrieve
+error-tracking-platform-alerts-destinations-list
+error-tracking-platform-alerts-list
+error-tracking-platform-alerts-retrieve
 error-tracking-recommendations-list
+error-tracking-releases-list
+error-tracking-releases-retrieve
 error-tracking-settings-get
 error-tracking-severity-rules-list
 error-tracking-suppression-rules-list
@@ -303,8 +328,12 @@ field-notes-list
 file-download-batch-exports-count-rows-create
 file-download-batch-exports-retrieve
 file-system-list
+file-system-most-viewed-list
 generate-app-url
 get-llm-total-costs-for-project
+groups-find
+groups-list
+groups-types-list
 health-issues-get
 health-issues-list
 health-issues-summary
@@ -319,6 +348,7 @@ identity-provider-configs-partial-update-prepare
 identity-provider-configs-retrieve
 identity-provider-configs-scim-token-create-prepare
 inbox-my-settings-get
+inbox-project-settings-get
 inbox-ranking-outcomes-list
 inbox-repo-routing-rules-list
 inbox-report-actions-list
@@ -347,6 +377,7 @@ insights-list
 insights-trending-retrieve
 integration-get
 integrations-channels-retrieve
+integrations-domain-connect-check-retrieve
 integrations-email-status-retrieve
 integrations-github-repos-retrieve
 integrations-jira-projects-retrieve
@@ -382,6 +413,7 @@ llma-offline-experiment-item-result-list
 llma-offline-experiment-list
 llma-offline-experiment-result-cells
 llma-offline-experiment-result-payload-get
+llma-offline-experiment-score-preview
 llma-offline-experiment-scorer-summary-list
 llma-offline-scorer-history
 llma-parser-recipe-reference
@@ -402,8 +434,6 @@ llma-score-definition-version-list
 llma-skill-file-get
 llma-skill-get
 llma-skill-list
-llma-tagger-list
-llma-tagger-test-hog
 llma-trace-review-get
 llma-trace-review-list
 logs-alerts-events-list
@@ -475,6 +505,8 @@ persons-cohorts-retrieve
 persons-list
 persons-retrieve
 persons-values-retrieve
+places-icons-list
+places-list
 platform-alerts-list
 platform-alerts-retrieve
 pr-lifecycle
@@ -538,7 +570,9 @@ scheduled-changes-get
 scheduled-changes-list
 scout-config-list
 scout-config-precheck-test
+scout-config-retrieve
 scout-members-list
+scout-messages-list
 scout-metadata-get
 scout-notes-list
 scout-project-profile-get
@@ -611,6 +645,7 @@ user-home-settings-get
 view-check-incremental
 view-get
 view-list
+view-rename-plan
 view-run-history
 vision-alerts-events-list
 vision-alerts-get
@@ -669,6 +704,8 @@ warehouse-suggestions-status
 web-analytics-bot-rules-list
 web-analytics-weekly-digest
 wizard-install-status
+wizard-run-get
+wizard-run-list
 workflow-health
 workflows-blast-radius
 workflows-data-suggestions-get

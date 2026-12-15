@@ -8,8 +8,10 @@ import urllib.error
 from datetime import datetime, timezone
 from typing import Callable, Optional
 
+from posthog_llma.paths import claude_config_dir
+
 DEFAULT_HOST = "https://us.i.posthog.com"
-STATUS_FILE = os.path.expanduser("~/.claude/posthog-llma-status.json")
+STATUS_FILE = str(claude_config_dir() / "posthog-llma-status.json")
 
 # PostHog's capture endpoint refuses request bodies over 20MB. 1MB keeps
 # each POST inside the 10 s urlopen timeout even on slow uploads: the
