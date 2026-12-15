@@ -6,7 +6,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bash ./hooks/antigravity-gate-exec-write.sh",
+            "command": "bash ./scripts/antigravity-gate-exec-write.sh",
             "timeout": 5
           }
         ]

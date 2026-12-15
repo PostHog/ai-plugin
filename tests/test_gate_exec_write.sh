@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Tests for hooks/gate-exec-write.sh.
+# Tests for scripts/gate-exec-write.sh.
 #
 # Run from anywhere with bash and Python 3. Set POSTHOG_TEST_BASH_FALLBACK=1
 # to cover hosts without a working Python interpreter.
@@ -14,7 +14,7 @@
 set -u
 
 HERE="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
-READ_TOOLS="$HERE/../hooks/read-tools.txt"
+READ_TOOLS="$HERE/../scripts/read-tools.txt"
 
 # Run a copy of the hook beside a fixture read list, so the cases don't depend
 # on what the daily sync generates.
@@ -30,7 +30,7 @@ if [[ "${POSTHOG_TEST_BASH_FALLBACK:-}" == 1 ]]; then
     parsed_bypass=prompt
 fi
 
-cp "$HERE/../hooks/gate-exec-write.sh" "$fixture_dir/"
+cp "$HERE/../scripts/gate-exec-write.sh" "$fixture_dir/"
 HOOK="$fixture_dir/gate-exec-write.sh"
 cat > "$fixture_dir/read-tools.txt" <<'LIST'
 # fixture
@@ -606,7 +606,7 @@ run_case "empty POSTHOG_MCP_EXEC_GATE_ALLOW behaves as unset" \
     prompt create-feature-flag \
     POSTHOG_MCP_EXEC_GATE_ALLOW=""
 
-# --- read list: any tool not on hooks/read-tools.txt is a write ---
+# --- read list: any tool not on scripts/read-tools.txt is a write ---
 
 run_case 'deny="*": listed read tool (persons-list) is silent' \
     "$(exec_call persons-list)" \
