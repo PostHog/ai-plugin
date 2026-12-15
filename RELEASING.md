@@ -14,7 +14,7 @@ Merging to `main` is not always enough. Some AI clients install the plugin strai
 1. If the change needs a PostHog MCP server change, ship the server change first.
 2. Bump the version if people who already have the plugin need the change. Claude Code keeps an installed plugin on its version until the version changes.
    - Use a minor bump, such as 1.2.0 to 1.3.0, in every manifest that has a `version` and in `.claude-plugin/marketplace.json`.
-   - Patch bumps belong to the daily sync job. See [`.github/PLUGIN_SYNC.md`](.github/PLUGIN_SYNC.md).
+   - Patch bumps belong to the daily sync job. See [`.github/PLUGIN_SYNC.md`](https://github.com/PostHog/ai-plugin/blob/main/.github/PLUGIN_SYNC.md).
 3. Update your branch from `main` right before you merge. The sync job changes the version lines, so an old branch conflicts.
 4. Run `python3 -m pytest tests/test_plugin_paths.py`.
 5. Merge, then update each copy below that needs the change.

@@ -16,8 +16,10 @@ Analyze multiple errors from PostHog to identify patterns and prioritize fixes.
 
 ## Workflow
 
-1. List and rank recent errors (`posthog:query-error-tracking-issues-list`)
-2. Investigate each issue worth a closer look (`posthog:query-error-tracking-issue`, `posthog:query-error-tracking-issue-events`)
+The PostHog MCP server exposes one `exec` tool. Run each PostHog tool below through it as `call <tool> <json>`, and run `info <tool>` first when you need its input schema.
+
+1. List and rank recent errors (`call query-error-tracking-issues-list`)
+2. Investigate each issue worth a closer look (`call query-error-tracking-issue`, `call query-error-tracking-issue-events`)
 3. Analyze patterns (common stack traces, affected users, timing)
 4. Prioritize by user impact
 5. Provide actionable recommendations
