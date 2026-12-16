@@ -6,6 +6,7 @@ interpreter, and the status output lands in the conversation.
 
 import os
 import re
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -20,10 +21,23 @@ PLAIN_COMMAND = re.compile(r"Bash\((cat|echo|ls|mkdir):\*\)")
 OWN_SCRIPT = re.compile(r"Bash\(bash \$\{CLAUDE_PLUGIN_ROOT\}/scripts/llma-cc-(ingest|status)\.sh \*\)")
 
 
+def _bash():
+    if os.name != "nt":
+        return "bash"
+    # A bare `bash` on Windows starts the WSL launcher in System32. Claude Code uses Git Bash.
+    return str(Path(shutil.which("git")).parent.parent / "bin" / "bash.exe")
+
+
+def _env(home, **env):
+    # Python reads the home folder from USERPROFILE on Windows and from HOME elsewhere.
+    inherited = {k: v for k, v in os.environ.items() if not k.startswith(("POSTHOG_", "CLAUDE_"))}
+    return {**inherited, "HOME": str(home), "USERPROFILE": str(home), **env}
+
+
 def _run(script, *args, home, **env):
     return subprocess.run(
-        ["bash", str(script), *args],
-        env={"PATH": os.environ["PATH"], "HOME": str(home), **env},
+        [_bash(), script.as_posix(), *args],
+        env=_env(home, **env),
         capture_output=True,
         text=True,
         timeout=30,
@@ -54,7 +68,7 @@ def test_status_reads_the_file_the_hook_writes(tmp_path, config_dir):
     # Written by the capture code itself, so the script and the hook must agree on the path.
     subprocess.run(
         [sys.executable, "-c", "from posthog_llma import write_status; write_status({'status': 'ok', 'sent': 7})"],
-        env={"PATH": os.environ["PATH"], "HOME": str(tmp_path), "PYTHONPATH": str(REPO_ROOT / "telemetry"), **env},
+        env=_env(tmp_path, PYTHONPATH=str(REPO_ROOT / "telemetry"), **env),
         check=True,
         timeout=30,
     )
