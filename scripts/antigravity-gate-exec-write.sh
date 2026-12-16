@@ -3,8 +3,10 @@
 #
 # Antigravity loads the plugin's root hooks.json, which runs this script before
 # every MCP tool call. It runs it with `bash` from the plugin root, so the
-# script needs no exec bit in Google's Marketplace zip. A call comes in one of
-# two forms:
+# script needs no exec bit in Google's Marketplace zip. It lives in scripts/,
+# with gate-exec-write.sh and read-tools.txt, because that is the directory
+# Antigravity's docs name for hook scripts in a Marketplace bundle. A call comes
+# in one of two forms:
 #
 #   lazy:  {"toolCall":{"name":"call_mcp_tool","args":{"ServerName":"posthog_posthog",
 #           "ToolName":"exec","Arguments":{"command":"call insight-delete {...}"}}}, ...}

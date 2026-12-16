@@ -53,9 +53,9 @@ run_case() {
     local name="$1" expected="$2" registry_json="$3" committed="${4:-}" files="${5:-}"
     local dir status before after ok=1
     dir="$(mktemp -d)"
-    mkdir -p "$dir/scripts" "$dir/hooks" "$dir/schema"
+    mkdir -p "$dir/scripts" "$dir/schema"
     cp "$GENERATOR" "$dir/scripts/"
-    [[ "$committed" == none ]] || committed_list > "$dir/hooks/read-tools.txt"
+    [[ "$committed" == none ]] || committed_list > "$dir/scripts/read-tools.txt"
     if [[ "$registry_json" != - ]]; then
         printf '%s' "$registry_json" > "$dir/schema/generated-tool-definitions.json"
         case "$files" in
@@ -64,11 +64,11 @@ run_case() {
             *) printf '%s' "$HAND_WRITTEN" > "$dir/schema/tool-definitions.json" ;;
         esac
     fi
-    before="$(cat "$dir/hooks/read-tools.txt" 2>/dev/null)"
+    before="$(cat "$dir/scripts/read-tools.txt" 2>/dev/null)"
 
     REGISTRY_BASE_URL="file://$dir/schema" bash "$dir/scripts/generate-read-tools.sh" >/dev/null 2>&1
     status=$?
-    after="$(cat "$dir/hooks/read-tools.txt" 2>/dev/null)"
+    after="$(cat "$dir/scripts/read-tools.txt" 2>/dev/null)"
 
     if [[ "$expected" == accept ]]; then
         [[ $status -eq 0 && "$after" != "$before" && "$after" == *$'\nhand-read\n'* ]] || ok=0

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Tests for hooks/antigravity-gate-exec-write.sh, the Antigravity PreToolUse hook.
+# Tests for scripts/antigravity-gate-exec-write.sh, the Antigravity PreToolUse hook.
 #
 # Plain bash, no dependencies. Run from anywhere:
 #
@@ -15,16 +15,16 @@ set -u
 
 HERE="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 ROOT="$HERE/.."
-HOOKS="$ROOT/hooks"
+SCRIPTS="$ROOT/scripts"
 
 # Run a copy of the plugin root with a fixture read list, so the cases don't
 # depend on what the daily sync generates.
 fixture_dir="$(mktemp -d)"
 trap 'rm -rf "$fixture_dir"' EXIT
-mkdir "$fixture_dir/hooks"
+mkdir "$fixture_dir/scripts"
 cp "$ROOT/hooks.json" "$fixture_dir/"
-cp "$HOOKS/antigravity-gate-exec-write.sh" "$HOOKS/gate-exec-write.sh" "$fixture_dir/hooks/"
-cat > "$fixture_dir/hooks/read-tools.txt" <<'LIST'
+cp "$SCRIPTS/antigravity-gate-exec-write.sh" "$SCRIPTS/gate-exec-write.sh" "$fixture_dir/scripts/"
+cat > "$fixture_dir/scripts/read-tools.txt" <<'LIST'
 # fixture
 experiment-get
 insights-list
@@ -186,7 +186,7 @@ then ok "root hooks.json matches MCP calls only"
 else not_ok "root hooks.json matches MCP calls only" "see the assertion above"
 fi
 
-if bash -n "$HOOKS/antigravity-gate-exec-write.sh" 2>/dev/null; then
+if bash -n "$SCRIPTS/antigravity-gate-exec-write.sh" 2>/dev/null; then
     ok "hook passes 'bash -n'"
 else
     not_ok "hook passes 'bash -n'" "syntax error"

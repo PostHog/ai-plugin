@@ -44,7 +44,7 @@ jobs:
       - name: Check for changes and bump version
         id: check
         run: |
-          git add -A commands/*.toml gemini-extension.json hooks/read-tools.txt
+          git add -A commands/*.toml gemini-extension.json scripts/read-tools.txt
           if git diff --cached --quiet; then
             echo "No changes detected."
             echo "has_changes=false" >> "$GITHUB_OUTPUT"
@@ -107,7 +107,7 @@ jobs:
           HEAD_REF: ${{ steps.branch.outputs.branch }}
         run: |
           BODY="Automated sync of the MCP read-tool list and generated plugin files."
-          READ_TOOL_CHANGES=$(git diff HEAD -U0 -- hooks/read-tools.txt | grep -E '^[+-][a-z0-9]' || true)
+          READ_TOOL_CHANGES=$(git diff HEAD -U0 -- scripts/read-tools.txt | grep -E '^[+-][a-z0-9]' || true)
           if [ -n "$READ_TOOL_CHANGES" ]; then
             BODY="$BODY
 
@@ -128,5 +128,5 @@ jobs:
       - name: Fail if the read-tool list was not regenerated
         if: steps.read_tools.outputs.failed == 'true'
         run: |
-          echo "::error::hooks/read-tools.txt was not regenerated; the committed list was kept. See the 'Regenerate MCP read-tool list' step."
+          echo "::error::scripts/read-tools.txt was not regenerated; the committed list was kept. See the 'Regenerate MCP read-tool list' step."
           exit 1

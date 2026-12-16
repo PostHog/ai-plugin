@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Tests for hooks/codex-gate-exec-write.sh, the Codex PermissionRequest hook.
+# Tests for scripts/codex-gate-exec-write.sh, the Codex PermissionRequest hook.
 #
 # Plain bash, no dependencies. Run from anywhere:
 #
@@ -13,7 +13,7 @@
 set -u
 
 HERE="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
-HOOKS="$HERE/../hooks"
+HOOKS="$HERE/../scripts"
 ALLOW='{"hookSpecificOutput":{"hookEventName":"PermissionRequest","decision":{"behavior":"allow"}}}'
 
 # Run copies of the hooks beside a fixture read list, so the cases don't depend

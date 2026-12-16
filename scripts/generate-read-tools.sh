@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# Writes hooks/read-tools.txt: every PostHog MCP tool whose readOnlyHint is
+# Writes scripts/read-tools.txt: every PostHog MCP tool whose readOnlyHint is
 # true, read from the two tool definition files on PostHog/posthog master. The
 # exec write gate treats any tool not on this list as a write. Requires curl and jq.
 set -euo pipefail
 
 REGISTRY_BASE_URL="${REGISTRY_BASE_URL:-https://raw.githubusercontent.com/PostHog/posthog/master/services/mcp/schema}"
 HERE="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
-OUT="$HERE/../hooks/read-tools.txt"
+OUT="$HERE/read-tools.txt"
 
 tmp="$(mktemp)"
 trap 'rm -f "$tmp"' EXIT
