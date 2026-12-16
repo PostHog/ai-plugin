@@ -24,6 +24,12 @@
     "composerIcon": "./assets/logo.svg"
   },
   "name": "posthog",
-  "version": "2.0.3",
-  "mcpServers": "./.mcp.json"
+  "version": "2.0.4",
+  "mcpServers": "./.mcp.json",
+  "skills": "./skills/",
+  "extensions": {
+    "com.openai": {
+      "onboardingSkill": "./skills/setup/SKILL.md"
+    }
+  }
 }

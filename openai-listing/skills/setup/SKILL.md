@@ -1,0 +1,47 @@
+---
+name: setup
+description: First run of the PostHog plugin. Checks the PostHog connection, then helps the user install PostHog or shows one useful view of their data. Offers one next step. Changes nothing in PostHog.
+---
+
+# Set up PostHog
+
+The user just installed PostHog here. Do one useful thing with their data. Do not describe the plugin. Do not interview the user.
+
+If the user's message names a task, do step 1, then do that task. Skip the other steps.
+
+Use only the PostHog tools. Do not use a browser. Do not create or change anything in PostHog.
+
+PostHog can give you one `exec` tool in place of separate tools. In that case, call each tool below through `exec` with `call <tool> <json_input>`, except `get-started`. Run `info <tool>` first when you do not know a tool's inputs.
+
+1. Call `user-get` with `@me` and `project-get` with no ID, in parallel.
+   - If you have no PostHog tools, or a call fails because the user is not signed in, tell the user to connect PostHog in this app's plugin settings and to ask again. Stop. Never ask for an API key, token, or password.
+   - Otherwise, tell the user in one line which project and organization you are reading. Do not wait for a reply.
+   - Take the project name from `project-get`. `project-get` gives the organization as an ID. Take the organization name from the entry in the `user-get` `organizations` list that has that ID. Do not use the `organization` field of `user-get`: it can name a different organization.
+2. If the `get-started` tool is listed, call it. Help the user follow the steps that it returns, then stop. If the call fails because the tool is not available, go to step 3.
+3. Call `execute-sql` with this query:
+
+   ```sql
+   SELECT event, count() AS total FROM events WHERE timestamp > now() - INTERVAL 7 DAY GROUP BY event ORDER BY total DESC LIMIT 10
+   ```
+
+   - If the query returns no rows and `ingested_event` from `project-get` is false, the project never received an event. Read https://posthog.com/docs/getting-started/install and walk the user through installing PostHog in their app. Give every command from that page, in the order the page gives them. Include the command that installs the PostHog CLI. Stop.
+   - If the query returns no rows and `ingested_event` is true, tell the user that the project received no events in the last 7 days. Offer to help find the cause. Stop.
+4. Call `insights-trending-retrieve`. If `$pageview` is in the step 3 results, also call `web-analytics-weekly-digest`. Make the two calls in parallel.
+5. Show one result. Use the first option that applies:
+   - The team's most-viewed insight from step 4. Call `insight-query` to get its results.
+   - The weekly web digest from step 4.
+   - A trend of the top event from step 3 over the last 14 days. Call `query-trends` to get it.
+6. Choose one next step to offer. Use the first option that applies:
+   - The step 3 results include `$exception`: offer to show the errors that affect the most users.
+   - The step 3 results include a signup event and a later event, such as a purchase: offer a funnel from the first event to the second event.
+   - Otherwise, offer to break down the step 5 result by one property.
+7. Reply in this format and nothing else:
+
+```
+**You're set up.** PostHog is connected to [project] in [organization] as [first name].
+
+[the step 5 result]
+[one sentence about the biggest change in it]
+
+[the step 6 offer, as one question]
+```
