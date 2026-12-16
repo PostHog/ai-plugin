@@ -1,7 +1,7 @@
 {
   "name": "posthog",
   "description": "Access PostHog analytics, feature flags, experiments, error tracking, and insights directly from your AI coding tool. Optionally capture Claude Code sessions to PostHog LLM Analytics.",
-  "version": "1.5.0",
+  "version": "1.6.0",
   "author": {
     "name": "PostHog",
     "email": "hey@posthog.com",
@@ -10,6 +10,7 @@
   "homepage": "https://posthog.com/docs/model-context-protocol",
   "repository": "https://github.com/PostHog/ai-plugin",
   "license": "MIT",
+  "privacyPolicyUrl": "https://posthog.com/privacy",
   "icon": "./assets/posthog-logomark-square.svg",
   "keywords": [
     "analytics",

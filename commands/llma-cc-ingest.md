@@ -2,7 +2,7 @@
 name: posthog:llma-cc-ingest
 description: Manually send a Claude Code session log to PostHog LLM Analytics
 argument-hint: [session-id or path]
-allowed-tools: Bash(python3:*),Bash(ls:*),Bash(echo:*)
+allowed-tools: Bash(bash ${CLAUDE_PLUGIN_ROOT}/scripts/llma-cc-ingest.sh *),Bash(ls:*),Bash(echo:*)
 ---
 
 # LLM Analytics — Ingest Session
@@ -23,11 +23,13 @@ The argument `$ARGUMENTS` can be:
 3. Report the results
 
 ```bash
-python3 ${CLAUDE_PLUGIN_ROOT}/telemetry/scripts/llma_cc_ingest.py $ARGUMENTS
+bash ${CLAUDE_PLUGIN_ROOT}/scripts/llma-cc-ingest.sh $ARGUMENTS
 ```
 
 If no argument is provided, list recent sessions and let the user choose:
 
 ```bash
-python3 ${CLAUDE_PLUGIN_ROOT}/telemetry/scripts/llma_cc_ingest.py --list
+bash ${CLAUDE_PLUGIN_ROOT}/scripts/llma-cc-ingest.sh --list
 ```
+
+Once they choose, run the same script with that session ID. Use this script even when its output suggests a `python3` command.
