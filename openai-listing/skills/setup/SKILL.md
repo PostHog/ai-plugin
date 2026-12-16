@@ -24,7 +24,14 @@ PostHog can give you one `exec` tool in place of separate tools. In that case, c
    SELECT event, count() AS total FROM events WHERE timestamp > now() - INTERVAL 7 DAY GROUP BY event ORDER BY total DESC LIMIT 10
    ```
 
-   - If the query returns no rows and `ingested_event` from `project-get` is false, the project never received an event. Read https://posthog.com/docs/getting-started/install and walk the user through installing PostHog in their app. Give every command from that page, in the order the page gives them. Include the command that installs the PostHog CLI. Stop.
+   - If the query returns no rows and `ingested_event` from `project-get` is false, the project never received an event. Tell the user to run these two commands in this order, the second one in their app's folder:
+
+     ```sh
+     curl -fsSL https://posthog.com/install.sh | sh
+     hog setup
+     ```
+
+     Say that the first command installs `hog`, the PostHog CLI, and that `hog setup` walks them through the rest and reports when PostHog is connected. Link https://posthog.com/docs/getting-started/install for other ways to install. Do not look up that page. Stop.
    - If the query returns no rows and `ingested_event` is true, tell the user that the project received no events in the last 7 days. Offer to help find the cause. Stop.
 4. Call `insights-trending-retrieve`. If `$pageview` is in the step 3 results, also call `web-analytics-weekly-digest`. Make the two calls in parallel.
 5. Show one result. Use the first option that applies:
