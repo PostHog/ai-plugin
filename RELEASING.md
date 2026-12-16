@@ -62,12 +62,13 @@ OpenAI's plugin directory also lists PostHog. That listing is not this plugin. I
 
 Codex users who follow the README install this plugin from this repo. That is a different thing from the directory listing.
 
-The steps are here because the listing has no repo of its own. Use them only when the listing itself changes, such as its description, logo or MCP server URL. Questions go to `#ext-posthog-openai` (PostHog Slack).
+The steps are here because the listing has no repo of its own. Use them only when the listing itself changes, such as its description, logo or skills. An upload can't change the MCP server URL: for that, contact OpenAI support. Questions go to `#ext-posthog-openai` (PostHog Slack).
 
 1. On OpenAI's platform, open Plugins, then PostHog, and download the zip of the published version.
 2. Unzip it, make the change, and raise `version` in the zip's own `.codex-plugin/plugin.json`. Do not copy files from this repo into it.
-3. From a terminal in the unzipped folder, zip everything in it: `zip -r ../posthog-<version>.zip . -x '*.DS_Store'`. Do not name the files one by one: Finder and `ls` hide files such as `.mcp.json`, and zip leaves out any file you don't name without an error.
-4. Select "Create draft from ZIP" and upload it.
-5. Select "Submit for review" and wait for "Approved". Version 2.0.3 took one night.
-6. Select "Publish plugin". Approval does not publish.
-7. Install it in ChatGPT or Codex and ask one PostHog question.
+3. Delete `.app.json` if the folder has one (`ls -a` shows hidden files), and remove the `apps` entry from `.codex-plugin/plugin.json`. OpenAI rejects a zip that has either ([`app_configuration_excluded`](https://developers.openai.com/plugins/deploy/submission-errors)).
+4. From a terminal in the unzipped folder, zip everything in it: `zip -r ../posthog-<version>.zip . -x '*.DS_Store'`. Do not name the files one by one: Finder and `ls` hide files such as `.mcp.json`, and zip leaves out any file you don't name without an error.
+5. Select "Create draft from ZIP" and upload it.
+6. Select "Submit for review" and wait for "Approved". Version 2.0.3 took one night.
+7. Select "Publish plugin". Approval does not publish.
+8. Install it in ChatGPT or Codex and ask one PostHog question.
