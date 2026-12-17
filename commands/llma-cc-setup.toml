@@ -11,6 +11,12 @@ Help the user configure PostHog LLM Analytics for Claude Code session capture.
 
 When enabled, every Claude Code session is automatically sent to PostHog's LLM Analytics as `$ai_generation`, `$ai_span`, and `$ai_trace` events — giving visibility into model usage, token consumption, tool calls, and costs.
 
+**What gets sent to PostHog:** turning this on sends each session's content to the PostHog project you configure: your prompts, Claude's responses and thinking, the contents of files Claude reads, and the input and output of every tool call (shell commands, web fetches, MCP tools and so on). It also sends the model, token counts, timing, tool names, the project folder name, the git repository and branch, and your git email as the user ID.
+
+Set `POSTHOG_LLMA_PRIVACY_MODE=true` to leave out prompts, responses, thinking, and tool input and output. Everything else in that list is still sent.
+
+Before you set it up for someone, tell them what gets sent and confirm they want to turn it on.
+
 ## Configuration
 
 Both `POSTHOG_LLMA_CC_ENABLED=true` and `POSTHOG_API_KEY` are required. Set them via environment variables — either in your shell profile or in Claude Code's settings.json `env` block.
@@ -30,7 +36,7 @@ Both `POSTHOG_LLMA_CC_ENABLED=true` and `POSTHOG_API_KEY` are required. Set them
 
 ## Steps
 
-1. Check if the env vars are already set
+1. Check if the env vars are already set, with the script under [Check current status](#check-current-status)
 2. If the user provided an API key as an argument (`$ARGUMENTS`), guide them to set it
 3. Help them choose US or EU hosting
 4. Offer them a choice of how to configure
@@ -87,11 +93,7 @@ export POSTHOG_LLMA_CUSTOM_PROPERTIES='{"ai_product": "my-app"}'  # optional
 ## Check current status
 
 ```bash
-echo "POSTHOG_LLMA_CC_ENABLED=${POSTHOG_LLMA_CC_ENABLED:-(not set, defaults to false)}"
-echo "POSTHOG_API_KEY=${POSTHOG_API_KEY:-(not set)}"
-echo "POSTHOG_HOST=${POSTHOG_HOST:-(not set, defaults to US)}"
-echo "POSTHOG_LLMA_PRIVACY_MODE=${POSTHOG_LLMA_PRIVACY_MODE:-(not set, defaults to false)}"
-echo "POSTHOG_LLMA_CUSTOM_PROPERTIES=${POSTHOG_LLMA_CUSTOM_PROPERTIES:-(not set)}"
+bash ${CLAUDE_PLUGIN_ROOT}/scripts/llma-cc-status.sh
 ```
 
 User request: {{args}}

@@ -74,6 +74,9 @@ jobs:
       - name: Install the plugin with Claude Code and check the header it sends
         run: python -m pytest -rs tests/test_claude_code_plugin.py
 
+      - name: Run the llma-cc command scripts
+        run: python -m pytest -rs tests/test_llma_cc_commands.py
+
   antigravity:
     runs-on: ubuntu-latest
     timeout-minutes: 10
