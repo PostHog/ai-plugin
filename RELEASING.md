@@ -58,16 +58,16 @@ Google does not serve this repo to Marketplace users. It builds a zip of the plu
 
 ## Not this plugin: the PostHog listing in ChatGPT and Codex
 
-OpenAI's plugin directory also lists PostHog. That listing is not this plugin. It is the small bundle in [`openai-listing/`](openai-listing): it points ChatGPT and Codex at the PostHog MCP server and adds a first-run setup skill. OpenAI serves its own copy, uploaded by hand on OpenAI's platform, so a merge here changes nothing until someone uploads it.
+OpenAI's plugin directory also lists PostHog. That listing is not this plugin. It is the small bundle in [`openai-listing/plugin/`](openai-listing/plugin): it points ChatGPT and Codex at the PostHog MCP server and adds a first-run setup skill. OpenAI serves its own copy, uploaded by hand on OpenAI's platform, so a merge here changes nothing until someone uploads it.
 
 Codex users who follow the README install this plugin from this repo. That is a different thing from the directory listing.
 
 Upload only when the listing itself changes, such as its description, logo or skills. MCP server changes reach the listing without an upload. An upload can't change the MCP server URL: for that, contact OpenAI support. Questions go to `#ext-posthog-openai` (PostHog Slack).
 
-1. Change the files in `openai-listing/` and raise `version` in `openai-listing/.codex-plugin/plugin.json`. Do not add `.app.json` or an `apps` entry: OpenAI's portal adds the app link and rejects an upload that has one.
-2. To try the change before you upload it, install a renamed copy in Codex. Copy `openai-listing/` into a local marketplace (a folder with `.agents/plugins/marketplace.json` and a `local` source), and change `name` in its manifest and the server name in its `.mcp.json` so it doesn't clash with the published listing. Then run `codex plugin marketplace add <folder>` and `codex plugin add <name>@<marketplace>`.
+1. Change the files in `openai-listing/plugin/` and raise `version` in `openai-listing/plugin/.codex-plugin/plugin.json`. Do not add `.app.json` or an `apps` entry: OpenAI's portal adds the app link and rejects an upload that has one.
+2. To try the change before you upload it, install a renamed copy in Codex. Copy `openai-listing/plugin/` into a local marketplace (a folder with `.agents/plugins/marketplace.json` and a `local` source), and change `name` in its manifest and the server name in its `.mcp.json` so it doesn't clash with the published listing. Then run `codex plugin marketplace add <folder>` and `codex plugin add <name>@<marketplace>`.
 3. Merge the change.
-4. On the merged `main`, run `python3 scripts/build-openai-listing.py`. It checks the listing against [OpenAI's upload rules](https://developers.openai.com/plugins/deploy/submission-errors) and writes `dist/posthog-<version>.zip`. It refuses to build if `openai-listing/` has files git doesn't track, since those would be uploaded too.
+4. On the merged `main`, run `python3 openai-listing/scripts/build-openai-listing.py`. It checks the listing against [OpenAI's upload rules](https://developers.openai.com/plugins/deploy/submission-errors) and writes `openai-listing/dist/posthog-<version>.zip`. It refuses to build if `openai-listing/plugin/` has files git doesn't track, since those would be uploaded too.
 5. On OpenAI's platform, open Plugins, then PostHog. Select "Create draft from ZIP" and upload the zip.
 6. Select "Submit for review" and wait for "Approved". Version 2.0.3 took one night.
 7. Select "Publish plugin". Approval does not publish.

@@ -8,7 +8,7 @@ import unicodedata
 import zipfile
 from pathlib import Path
 
-REPO_ROOT = Path(__file__).resolve().parent.parent
+OPENAI_LISTING = Path(__file__).resolve().parent.parent
 LISTING_NAME = "posthog"
 CATEGORIES = {
     "Business & Operations",
@@ -191,8 +191,8 @@ def main():
     parser = argparse.ArgumentParser(
         description="Check PostHog's listing in OpenAI's plugin directory against OpenAI's upload rules, then zip it for upload."
     )
-    parser.add_argument("--source", type=Path, default=REPO_ROOT / "openai-listing")
-    parser.add_argument("--out", type=Path, default=REPO_ROOT / "dist")
+    parser.add_argument("--source", type=Path, default=OPENAI_LISTING / "plugin")
+    parser.add_argument("--out", type=Path, default=OPENAI_LISTING / "dist")
     args = parser.parse_args()
     problems = listing_problems(args.source, args.out)
     if problems:

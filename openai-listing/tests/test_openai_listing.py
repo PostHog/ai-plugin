@@ -7,9 +7,9 @@ from pathlib import Path
 
 import pytest
 
-REPO_ROOT = Path(__file__).resolve().parent.parent
-LISTING = REPO_ROOT / "openai-listing"
-BUILD = REPO_ROOT / "scripts" / "build-openai-listing.py"
+OPENAI_LISTING = Path(__file__).resolve().parent.parent
+PLUGIN = OPENAI_LISTING / "plugin"
+BUILD = OPENAI_LISTING / "scripts" / "build-openai-listing.py"
 
 
 def build(source, out):
@@ -23,7 +23,7 @@ def build(source, out):
 @pytest.fixture
 def listing(tmp_path):
     copy = tmp_path / "listing"
-    shutil.copytree(LISTING, copy)
+    shutil.copytree(PLUGIN, copy)
     return copy
 
 
@@ -47,10 +47,10 @@ def test_zip_has_every_listing_file_except_ds_store(listing, tmp_path):
     result = build(listing, out)
 
     assert result.returncode == 0, result.stderr
-    version = json.loads((LISTING / ".codex-plugin" / "plugin.json").read_text())["version"]
+    version = json.loads((PLUGIN / ".codex-plugin" / "plugin.json").read_text())["version"]
     with zipfile.ZipFile(out / f"posthog-{version}.zip") as archive:
         files = {name for name in archive.namelist() if not name.endswith("/")}
-    expected = {p.relative_to(LISTING).as_posix() for p in LISTING.rglob("*") if p.is_file() and p.name != ".DS_Store"}
+    expected = {p.relative_to(PLUGIN).as_posix() for p in PLUGIN.rglob("*") if p.is_file() and p.name != ".DS_Store"}
     assert files == expected
     assert {".mcp.json", ".codex-plugin/plugin.json", "skills/setup/SKILL.md"} <= files
 
