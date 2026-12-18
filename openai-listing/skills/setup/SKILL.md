@@ -1,6 +1,6 @@
 ---
 name: setup
-description: First run of the PostHog plugin. Checks the PostHog connection, then helps the user install PostHog or shows one useful view of their data. Offers one next step. Changes nothing in PostHog.
+description: First run of the PostHog plugin. Checks the PostHog connection, then helps the user install PostHog or shows one useful view of their data. Offers one next step. Changes nothing in PostHog unless the user asks.
 ---
 
 # Set up PostHog
@@ -9,7 +9,7 @@ The user just installed PostHog here. Do one useful thing with their data. Do no
 
 If the user's message names a task, do step 1, then do that task. Skip the other steps.
 
-Use only the PostHog tools. Do not use a browser. Do not create or change anything in PostHog.
+Use only the PostHog tools. Do not use a browser. Do not create or change anything in PostHog unless the user asks.
 
 PostHog can give you one `exec` tool in place of separate tools. In that case, call each tool below through `exec` with `call <tool> <json_input>`, except `get-started`. Run `info <tool>` first when you do not know a tool's inputs.
 
