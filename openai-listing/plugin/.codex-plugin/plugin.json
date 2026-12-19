@@ -1,0 +1,35 @@
+{
+  "author": {
+    "name": "PostHog Inc."
+  },
+  "description": "PostHog gives your AI agent direct access to your product analytics, feature flags, experiments, error tracking, surveys, logs, and LLM analytics. Ask questions about your data, create insights, toggle feature flags, analyze errors, search docs, and more — all from chat.",
+  "interface": {
+    "brandColor": "#000000",
+    "brandColorDark": "#FFFFFF",
+    "capabilities": [],
+    "category": "Data & Analytics",
+    "defaultPrompt": [
+      "Show me the current A/B split for my ship variant button experiment",
+      "Show me the number of page views from the last 7 days"
+    ],
+    "developerName": "PostHog Inc.",
+    "displayName": "PostHog",
+    "longDescription": "PostHog gives your AI agent direct access to your product analytics, feature flags, experiments, error tracking, surveys, logs, and LLM analytics. Ask questions about your data, create insights, toggle feature flags, analyze errors, search docs, and more — all from chat.",
+    "privacyPolicyURL": "https://posthog.com/privacy",
+    "shortDescription": "Analyze your product data",
+    "supportURL": "https://posthog.com/support",
+    "termsOfServiceURL": "https://posthog.com/terms",
+    "websiteURL": "https://posthog.com",
+    "logo": "./assets/logo.svg",
+    "composerIcon": "./assets/logo.svg"
+  },
+  "name": "posthog",
+  "version": "2.0.4",
+  "mcpServers": "./.mcp.json",
+  "skills": "./skills/",
+  "extensions": {
+    "com.openai": {
+      "onboardingSkill": "./skills/setup/SKILL.md"
+    }
+  }
+}
