@@ -15,19 +15,26 @@
 # Eager is the form for tools a user marks eager in mcp_config.json.
 #
 # This script hands PostHog `exec`, `exec-read` and `exec-write` calls to
-# gate-exec-write.sh in the payload shape that script reads, so writes prompt
-# exactly as they do in Claude Code, and the POSTHOG_MCP_EXEC_GATE_* variables
-# tune it the same way. A prompt is answered with `force_ask`, which prompts even
-# when the user chose "Always allow" for the tool, because the PostHog server
-# runs reads and writes through the same `exec` tool.
+# gate-exec-write.sh in the payload shape that script reads. Every command that
+# isn't a known read prompts, tools from other servers connected to PostHog
+# included, because Antigravity only sees PostHog's `exec`. The
+# POSTHOG_MCP_EXEC_GATE_* variables tune it, with DENY defaulting to `*`. A
+# prompt is answered with `force_ask`, which prompts even when the user chose
+# "Always allow" for the tool, because the PostHog server runs reads and writes
+# through the same `exec` tool.
+#
+# hooks.json runs this script on macOS and Linux. On Windows, where `bash` may be
+# missing or an empty WSL stub, it runs antigravity-gate-exec-write.ps1, which
+# makes the same decisions. Its `test %OS% != Windows_NT` picks the script: `sh`
+# reads `%OS%` literally, and cmd.exe expands it or has no `test`.
 #
 # Every other answer is `{}`, which Antigravity reads as no decision, so its own
 # permission flow applies. The script never answers `allow`.
 #
 # It fails safe. A PostHog `exec` call prompts when its command can't be found,
-# and when the payload holds more than one server name, tool name, or PostHog
-# `exec` tool name, since a name nested in the arguments could hide the real
-# one. The script never exits non-zero, which Antigravity would log as a hook
+# when gate-exec-write.sh is missing or fails, and when the payload holds more
+# than one server name, tool name, or PostHog `exec` tool name, since a name
+# nested in the arguments could hide the real one. The script never exits non-zero, which Antigravity would log as a hook
 # error and ignore.
 
 trap 'exit 0' EXIT
@@ -129,15 +136,16 @@ fi
 
 gate="$(dirname -- "${BASH_SOURCE[0]}")/gate-exec-write.sh"
 
-# gate-exec-write.sh takes PLUGIN_ROOT to mean Codex and passes everything, and
-# Antigravity sets PLUGIN_ROOT for plugin hooks, so the gate runs without it.
 # The payload goes through a pipe, not a here-string, so a full temp volume
 # can't hand the gate an empty input.
-verdict="$(printf '{"tool_name":"mcp__posthog__exec%s","tool_input":%s}' "$variant" "$input" \
-    | env -u PLUGIN_ROOT bash "$gate" 2>/dev/null)"
+if ! verdict="$(printf '{"tool_name":"mcp__posthog__exec%s","tool_input":%s}' "$variant" "$input" \
+    | bash "$gate" --fail-closed-tunable 2>/dev/null)"; then
+    force_ask "The PostHog write gate could not run — approve to run."
+fi
+[[ -n "$verdict" ]] || pass
 
 reason_re='"permissionDecision":"ask","permissionDecisionReason":"([^"]*)"'
 if [[ "$verdict" =~ $reason_re ]]; then
     force_ask "${BASH_REMATCH[1]}"
 fi
-pass
+force_ask "The PostHog exec command could not be checked — approve to run."

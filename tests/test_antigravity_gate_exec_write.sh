@@ -74,7 +74,7 @@ call_payload() {
 
 echo "Running antigravity-gate-exec-write.sh tests..."
 
-# --- writes prompt as they do in Claude Code ---
+# --- every write prompts ---
 
 run_case "sensitive write prompts" ask "$(call_payload exec 'call delete-feature-flag {\"id\":1}')"
 run_case "destroy prompts" ask "$(call_payload exec 'call --json notebooks-destroy {}')"
@@ -82,24 +82,35 @@ run_case "experiment-launch prompts" ask "$(call_payload exec 'call experiment-l
 run_case "posthog-connection-call prompts" ask "$(call_payload exec 'call posthog-connection-call {}')"
 run_case "exec-write prompts on any call" ask "$(call_payload exec-write 'call persons-list {}')"
 run_case "exec-write prompts on a discovery verb" ask "$(call_payload exec-write 'tools')"
+run_case "write outside Claude Code's default deny set prompts" ask "$(call_payload exec 'call annotation-create {}')"
+run_case "gateway tool prompts" ask "$(call_payload exec 'call linear__list_issues {}')"
 run_case "server added by hand as posthog prompts" ask "$(call_payload exec 'call delete-feature-flag {}' posthog)"
 run_case "server name in another case prompts" ask "$(call_payload exec 'call delete-feature-flag {}' PostHog)"
 run_case "reason names the tool" ask "$(call_payload exec 'call insight-delete {}')"
 out="$(cd "$fixture_dir" && call_payload exec 'call insight-delete {}' | env -i PATH="$PATH" sh -c "$hook_command")"
 [[ "$out" == *'`insight-delete` modifies PostHog data'* ]] && ok "reason is the shared gate's" || not_ok "reason is the shared gate's" "$out"
 
-# --- reads and routine writes keep Antigravity's own flow ---
+# --- reads keep Antigravity's own flow ---
 
 run_case "listed read passes" pass "$(call_payload exec 'call persons-list {}')"
 run_case "discovery verb passes" pass "$(call_payload exec 'tools')"
 run_case "learn verb passes" pass "$(call_payload exec 'learn flags')"
-run_case "routine write outside the deny set passes" pass "$(call_payload exec 'call annotation-create {}')"
 run_case "exec-read passes" pass "$(call_payload exec-read 'call delete-feature-flag {}')"
 
-# --- the POSTHOG_MCP_EXEC_GATE_* variables tune it as in Claude Code ---
+# --- the POSTHOG_MCP_EXEC_GATE_* variables tune it ---
 
-run_case "DENY=* prompts on a routine write" ask "$(call_payload exec 'call annotation-create {}')" \
-    POSTHOG_MCP_EXEC_GATE_DENY="*"
+run_case "DENY narrows the prompts" pass "$(call_payload exec 'call annotation-create {}')" \
+    POSTHOG_MCP_EXEC_GATE_DENY="*delete*"
+run_case "DENY still prompts on a match" ask "$(call_payload exec 'call insight-delete {}')" \
+    POSTHOG_MCP_EXEC_GATE_DENY="*delete*"
+run_case "DENY applies to a gateway tool" pass "$(call_payload exec 'call linear__list_issues {}')" \
+    POSTHOG_MCP_EXEC_GATE_DENY="*delete*"
+run_case "ALLOW silences a gateway tool" pass "$(call_payload exec 'call linear__list_issues {}')" \
+    POSTHOG_MCP_EXEC_GATE_ALLOW="linear__*"
+run_case "ALLOW silences an exec-write call" pass "$(call_payload exec-write 'call annotation-create {}')" \
+    POSTHOG_MCP_EXEC_GATE_ALLOW="annotation-create"
+run_case "ALLOW=* does not pass an unreadable command" ask "$(call_payload exec 'call \u0078 {}')" \
+    POSTHOG_MCP_EXEC_GATE_ALLOW="*"
 run_case "ALLOW silences a sensitive write" pass "$(call_payload exec 'call delete-feature-flag {}')" \
     POSTHOG_MCP_EXEC_GATE_ALLOW="delete-feature-flag"
 run_case "DISABLE=1 silences the gate" pass "$(call_payload exec 'call delete-feature-flag {}')" \
@@ -145,6 +156,10 @@ run_case "malformed payload passes" pass 'not json {{{'
 
 # --- calls it cannot check prompt ---
 
+run_case "form-feed escape ahead of a call prompts" ask "$(call_payload exec '\u000ccall create-feature-flag {}')"
+run_case "line separator escape ahead of a call prompts" ask "$(call_payload exec '\u2028call delete-feature-flag {}')"
+run_case "unknown verb prompts" ask "$(call_payload exec 'run insight-delete')"
+
 run_case "Arguments as an escaped string prompts" ask \
     '{"hookEventName":"PreToolUse","toolCall":{"id":"t","name":"call_mcp_tool","args":{"ServerName":"posthog_posthog","ToolName":"exec","Arguments":"{\"command\":\"call delete-feature-flag {}\"}"}}}'
 run_case "escaped-string Arguments behind a decoy command prompts" ask \
@@ -172,6 +187,17 @@ run_case "DISABLE=1 silences an uncheckable call" pass \
     POSTHOG_MCP_EXEC_GATE_DISABLE=1
 run_case "nested bypassPermissions does not silence a write" ask \
     '{"hookEventName":"PreToolUse","toolCall":{"id":"t","name":"call_mcp_tool","args":{"ServerName":"posthog_posthog","ToolName":"exec","Arguments":{"permission_mode":"bypassPermissions","command":"call delete-feature-flag {}"}}}}'
+
+# --- a broken shared gate prompts, and only on PostHog calls ---
+
+gate_copy="$fixture_dir/scripts/gate-exec-write.sh"
+rm "$gate_copy"
+run_case "missing shared gate prompts" ask "$(call_payload exec 'call persons-list {}')"
+run_case "missing shared gate leaves other servers alone" pass "$(call_payload exec 'call persons-list {}' github)"
+echo 'if (( ' > "$gate_copy"
+run_case "syntax error in the shared gate prompts" ask "$(call_payload exec 'call persons-list {}')"
+echo 'echo unexpected' > "$gate_copy"
+run_case "unexpected output from the shared gate prompts" ask "$(call_payload exec 'call persons-list {}')"
 
 # --- hooks.json at the plugin root catches MCP calls only ---
 

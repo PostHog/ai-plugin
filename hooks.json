@@ -6,8 +6,8 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bash ./scripts/antigravity-gate-exec-write.sh",
-            "timeout": 5
+            "command": "test %OS% != Windows_NT && bash ./scripts/antigravity-gate-exec-write.sh || powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -File ./scripts/antigravity-gate-exec-write.ps1",
+            "timeout": 10
           }
         ]
       }

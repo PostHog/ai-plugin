@@ -77,6 +77,23 @@ jobs:
       - name: Run the llma-cc command scripts
         run: python -m pytest -rs tests/test_llma_cc_commands.py
 
+  antigravity-hook:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+
+      - name: Install pytest
+        run: python -m pip install pytest
+
+      - name: Run the Antigravity hook through the platform's shell
+        run: python -m pytest -rs tests/test_antigravity_hook.py
+
   antigravity:
     runs-on: ubuntu-latest
     timeout-minutes: 10
