@@ -4,34 +4,32 @@ on:
   schedule:
     - cron: '0 12 * * *' # Daily at midday UTC
   workflow_dispatch:
-    inputs:
-      ref:
-        description: 'Branch to sync into'
-        required: false
-        default: ''
 
 # Default-deny on the implicit GITHUB_TOKEN. Commits, PR creation, and
 # auto-merge use the releaser GH App token. A second App approves the PR in
-# the approve job, which runs no repository code.
+# the approve job, which runs no repository code. Both Apps get their tokens
+# through workload federation, so no App private key is stored in secrets.
 permissions: {}
 
 jobs:
   sync:
     runs-on: ubuntu-latest
+    permissions:
+      id-token: write
     outputs:
       pr_url: ${{ steps.pr.outputs.pr_url }}
     steps:
       - name: Generate GitHub App token
         id: app-token
-        uses: actions/create-github-app-token@f8d387b68d61c58ab83c6c016672934102569859 # v3.0.0
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
         with:
-          app-id: ${{ secrets.GH_APP_AI_PLUGIN_RELEASER_APP_ID }}
-          private-key: ${{ secrets.GH_APP_AI_PLUGIN_RELEASER_PRIVATE_KEY }}
+          client-id: Iv23lioT3j0ETD4Kw467 # releaser-ai-plugin
+          permission-contents: write
+          permission-pull-requests: write
 
       - name: Checkout repository
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
         with:
-          ref: ${{ github.event.inputs.ref || github.ref }}
           token: ${{ steps.app-token.outputs.token }}
 
       # A refused or failed regeneration keeps the committed list, lets the
@@ -85,7 +83,7 @@ jobs:
           echo "branch=$BRANCH" >> "$GITHUB_OUTPUT"
           echo "base=$BASE_REF" >> "$GITHUB_OUTPUT"
         env:
-          BASE_REF: ${{ github.event.inputs.ref || github.ref_name }}
+          BASE_REF: ${{ github.ref_name }}
 
       - name: Commit and push
         if: steps.check.outputs.has_changes == 'true'
