@@ -180,6 +180,16 @@ run_case "default: feature-flag read (feature-flags-status-retrieve) is silent" 
     "$(exec_call feature-flags-status-retrieve)" \
     silent
 
+# --- \uXXXX escapes ahead of the JSON body can hide a write ---
+
+raw_command() { printf '{"tool_name":"mcp__posthog__exec","tool_input":{"command":"%s"}}' "$1"; }
+for command in '\u000ccall insight-delete {}' '\u2028call insight-delete {}' '\u0063all insight-delete {}' \
+    'call\u0020insight-delete {}' 'call insight\u002ddelete {}' 'call insights-list\u002ddelete {}'; do
+    run_case "escaped command prompts: $command" "$(raw_command "$command")" prompt
+done
+run_case "escape in a search is silent" "$(raw_command 'search caf\u00e9')" silent
+run_case "escape in a read's JSON body is silent" "$(raw_command 'call insights-list {\"search\":\"caf\u00e9\"}')" silent
+
 # --- POSTHOG_MCP_EXEC_GATE_DISABLE turns the gate off entirely ---
 
 run_case "disable=1 silences a sensitive feature-flag write" \
