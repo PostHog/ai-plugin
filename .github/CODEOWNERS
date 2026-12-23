@@ -1,6 +1,6 @@
 * @PostHog/team-context-and-mcp
 
-# Unowned so the auto-merged plugin file sync (.github/workflows/sync-plugin-files.yml) requests no review; keep in sync with the files it writes.
+# Unowned so the auto-merged plugin file sync (.github/workflows/sync-plugin-files.yml) requests no review; keep in sync with the files it writes and with SYNC_PATHS in its approve job.
 /commands/*.toml
 /scripts/read-tools.txt
 /gemini-extension.json
