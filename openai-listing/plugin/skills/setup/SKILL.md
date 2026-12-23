@@ -1,11 +1,11 @@
 ---
 name: setup
-description: Use right after the user installs the PostHog plugin. Confirms that PostHog is connected, gives the install commands when the project has no events, and otherwise shows one result from the project with a suggested follow-up. Changes nothing in PostHog unless the user asks.
+description: Use right after the user installs the PostHog plugin. Confirms that PostHog is connected, adds PostHog to the user's app when the project has no events, and otherwise shows one result from the project with a suggested follow-up. Changes nothing in PostHog unless the user asks.
 ---
 
 # Set up PostHog
 
-The user installed this plugin a moment ago. Show them a result from their own project, not an introduction to PostHog. Their project already holds the answers to setup questions, so look there and do not ask.
+The user installed this plugin a moment ago. Show them a result from their own project, not an introduction to PostHog. Their project already holds the answers to setup questions, so look there and do not ask, unless a step below tells you to.
 
 The user can also open with a request of their own. In that case, confirm the connection with step 1, then handle the request and ignore steps 2 to 7.
 
@@ -24,14 +24,16 @@ PostHog can give you one `exec` tool in place of separate tools. In that case, c
    SELECT event, count() AS total FROM events WHERE timestamp > now() - INTERVAL 7 DAY GROUP BY event ORDER BY total DESC LIMIT 10
    ```
 
-   - If the query returns no rows and `ingested_event` from `project-get` is false, the project never received an event. Tell the user to run these two commands in this order, the second one in their app's folder:
-
-     ```sh
-     curl -fsSL https://posthog.com/install.sh | sh
-     hog setup
-     ```
-
-     Say that the first command installs `hog`, the PostHog CLI, and that `hog setup` walks them through the rest and reports when PostHog is connected. Link https://posthog.com/docs/getting-started/install for other ways to install. Do not look up that page. Stop.
+   - If the query returns no rows and `ingested_event` from `project-get` is false, the project never received an event. Say so in one line, then add PostHog to the user's app with these steps:
+     1. Find the app. If this folder has no app in it, ask one question: which site or app should get PostHog, and is its code in a folder on this computer, in a GitHub repository, or in a website builder such as Webflow or Shopify? End your turn with that question, and go on when the user answers.
+     2. Add PostHog. Do the work yourself whenever you can edit the code. Do not give the user commands to run in that case.
+        - **You can edit the code**, in this folder or in the one that the user named: look for a PostHog project token in the app first. If it has one that is not the `api_token` from `project-get`, do not change it. Tell the user that the app already sends to a different PostHog project, ask which project it should use, and end your turn. Otherwise, run `learn posthog:installing-posthog-in-a-codebase` and follow it, except for its last checks. Step 3 below replaces them. If a docs page says to install with `hog`, use the steps on that page for adding the SDK by hand. On a plain HTML site, put the web snippet with the project's key straight into the pages. The key is public, so do not add a build step to hide it.
+        - **The code is on GitHub and you cannot edit it here**: run `learn posthog:installing-posthog-from-chat` and follow it. PostHog's setup agent opens a pull request.
+        - **The code is only on the user's computer and you cannot edit it here**, as in a normal ChatGPT conversation: tell the user to open the app's folder in Codex and ask there to set up PostHog. If they prefer their own terminal, give them `curl -fsSL https://posthog.com/install.sh | sh` and then `hog setup`, to run in that folder.
+        - **The site is in a website builder**: run `learn posthog:instrument-integration references/js.md`, give the user the web snippet with their `api_token` and `api_host` in it, and say where to paste it. Then do step 3 with the live site.
+     3. Get the first event now, before any deploy. Start the app yourself and leave it running. Send the user its address and ask them to open it once in their own browser. Do not open it with a browser of your own and do not send a test event, because PostHog ignores automated browsers.
+     4. Call `project-get` every 5 seconds, for up to 2 minutes, until `ingested_event` is true. It turns true seconds after the first event. Do not use `execute-sql` for this check: a new event can take several minutes to show in a query. If it stays false, ask the user to check that the page opened, turn off any ad blocker, accept any cookie banner, and reload the page. Then check again. If it is still false, find the cause and fix it.
+     5. Tell the user that PostHog received the first event from their app, and that it shows in **Activity** in PostHog within a few minutes. Then say what is left before it counts real visitors, such as deploying the change, and offer to help with that. Stop.
    - If the query returns no rows and `ingested_event` is true, tell the user that the project received no events in the last 7 days. Offer to help find the cause. Stop.
 4. Call `insights-trending-retrieve`. If `$pageview` is in the step 3 results, also call `web-analytics-weekly-digest`. Make the two calls in parallel.
 5. Show one result. Use the first option that applies:
