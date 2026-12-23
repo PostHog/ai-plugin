@@ -108,3 +108,14 @@ def test_gate_variables(plugin, command, gate_env, expected):
 def test_missing_read_list_prompts(plugin):
     (plugin / "scripts" / "read-tools.txt").unlink()
     assert decide(plugin, lazy("call insights-list {}")) == "force_ask"
+
+
+@pytest.mark.skipif(os.name != "nt", reason="needs cmd.exe")
+@pytest.mark.parametrize(
+    ("command", "expected"), [("call insight-delete {}", "force_ask"), ("call insights-list {}", None)]
+)
+def test_runs_on_windows_without_git(plugin, monkeypatch, command, expected):
+    system32 = Path(os.environ["SystemRoot"]) / "System32"
+    monkeypatch.setenv("PATH", f"{system32};{system32 / 'WindowsPowerShell' / 'v1.0'}")
+    assert shutil.which("test") is None
+    assert decide(plugin, lazy(command)) == expected
