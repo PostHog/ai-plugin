@@ -21,7 +21,8 @@ echo
 
 # The capture code reads its own status file, so this looks where the hook wrote it on every OS.
 telemetry="$(CDPATH= cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../telemetry" && pwd)"
-python3 - "$telemetry" <<'PY'
+# -I keeps Python from importing modules from the folder the user has open, such as a project's own json.py.
+python3 -I - "$telemetry" <<'PY'
 import json
 import sys
 
