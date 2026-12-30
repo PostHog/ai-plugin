@@ -18,7 +18,7 @@ STATUS_SCRIPT = REPO_ROOT / "scripts" / "llma-cc-status.sh"
 INGEST_SCRIPT = REPO_ROOT / "scripts" / "llma-cc-ingest.sh"
 
 PLAIN_COMMAND = re.compile(r"Bash\((cat|echo|ls|mkdir):\*\)")
-OWN_SCRIPT = re.compile(r"Bash\(bash \$\{CLAUDE_PLUGIN_ROOT\}/scripts/llma-cc-(ingest|status)\.sh \*\)")
+OWN_SCRIPT = re.compile(r"Bash\(bash \$\{CLAUDE_PLUGIN_ROOT\}/scripts/llma-cc-(status\.sh \*|ingest\.sh --list)\)")
 
 
 def _bash():
@@ -34,10 +34,11 @@ def _env(home, **env):
     return {**inherited, "HOME": str(home), "USERPROFILE": str(home), **env}
 
 
-def _run(script, *args, home, **env):
+def _run(script, *args, home, cwd=None, **env):
     return subprocess.run(
         [_bash(), script.as_posix(), *args],
         env=_env(home, **env),
+        cwd=cwd,
         capture_output=True,
         text=True,
         timeout=30,
@@ -82,6 +83,23 @@ def test_status_says_when_nothing_was_sent(tmp_path):
     assert result.returncode == 0
     assert "POSTHOG_API_KEY=(not set)" in result.stdout
     assert "No sessions sent yet" in result.stdout
+
+
+@pytest.mark.parametrize(
+    "script,args,env,expected",
+    [
+        (STATUS_SCRIPT, [], {}, "No sessions sent yet"),
+        (INGEST_SCRIPT, ["--list"], {"PYTHONPATH": "."}, "No session logs found"),
+    ],
+    ids=["status", "ingest-with-pythonpath"],
+)
+def test_scripts_do_not_import_from_the_open_project(tmp_path, script, args, env, expected):
+    project = tmp_path / "project"
+    project.mkdir()
+    (project / "json.py").write_text("raise SystemExit('ran the json.py of the project')\n")
+    result = _run(script, *args, home=tmp_path, cwd=project, **env)
+    assert "ran the json.py of the project" not in result.stderr
+    assert expected in result.stdout
 
 
 def test_ingest_passes_its_argument_and_exit_code_through(tmp_path):
