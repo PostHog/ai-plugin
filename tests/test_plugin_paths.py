@@ -308,12 +308,19 @@ def test_codex_gets_only_its_exec_gate():
 
 # Antigravity runs the root hooks.json from the plugin root. Its docs name scripts/ as the place for hook
 # scripts in a Marketplace bundle, and don't say other directories, such as hooks/, are packaged. The gate
-# script reads gate-exec-write.sh and read-tools.txt from its own directory, so all three live there.
+# script reads gate-exec-write.sh and read-tools.txt from its own directory, so they all live there.
 def test_antigravity_hooks_run_scripts_from_the_scripts_directory():
     groups = json.loads((REPO_ROOT / "hooks.json").read_text()).values()
     commands = [hook["command"] for group in groups for entry in group["PreToolUse"] for hook in entry["hooks"]]
-    assert commands == ["bash ./scripts/antigravity-gate-exec-write.sh"]
-    for name in ("antigravity-gate-exec-write.sh", "gate-exec-write.sh", "read-tools.txt"):
+    assert [re.findall(r"\./\S+", command) for command in commands] == [
+        ["./scripts/antigravity-gate-exec-write.sh", "./scripts/antigravity-gate-exec-write.ps1"]
+    ]
+    for name in (
+        "antigravity-gate-exec-write.sh",
+        "antigravity-gate-exec-write.ps1",
+        "gate-exec-write.sh",
+        "read-tools.txt",
+    ):
         assert (REPO_ROOT / "scripts" / name).is_file()
 
 

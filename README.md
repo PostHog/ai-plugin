@@ -113,7 +113,7 @@ Grok Bot (desktop and mobile) lists the same plugin from the Cursor Marketplace.
 
 2. Authenticate via OAuth: run `/mcp`, select `posthog_posthog`, and choose **Authenticate**. Open the link it shows, log into PostHog, and paste the authorization code back into Antigravity.
 
-The plugin installs the PostHog MCP server and the write-command gate described under [Write approval](#write-approval), which reads the same `POSTHOG_MCP_EXEC_GATE_*` variables. The gate needs `bash`, so it doesn't run on Windows. Claude Code's session capture doesn't run in Antigravity.
+The plugin installs the PostHog MCP server and the write-command gate described under [Write approval](#write-approval), which reads the same `POSTHOG_MCP_EXEC_GATE_*` variables. In Antigravity the gate asks before every write by default, tools from other servers connected to PostHog included. It runs in `bash` on macOS and Linux and in PowerShell on Windows. Claude Code's session capture doesn't run in Antigravity.
 
 ### Gemini CLI
 
@@ -219,7 +219,7 @@ When the variable is unset, these clients use `https://mcp.posthog.com/mcp`. In 
 
 Use your self-hosted MCP endpoint as the URL.
 
-**Antigravity:** the plugin connects to PostHog Cloud only, and its server address can't be changed. Skip the plugin, run [PostHog's MCP server](https://github.com/PostHog/posthog/tree/master/services/mcp#using-self-hosted-instances) with `POSTHOG_API_BASE_URL` set to your instance, and add it to Antigravity's `mcp_config.json` with a personal API key. [`.antigravity-plugin/README.md`](.antigravity-plugin/README.md#self-hosted-posthog) has the steps.
+**Antigravity:** the plugin connects to PostHog Cloud only, and its server address can't be changed. Skip the plugin, run [PostHog's MCP server](https://github.com/PostHog/posthog/tree/master/services/mcp#using-self-hosted-instances) with `POSTHOG_API_BASE_URL` set to your instance, and add it to Antigravity's `mcp_config.json` with a personal API key. [`.antigravity-plugin/README.md`](https://github.com/PostHog/ai-plugin/blob/main/.antigravity-plugin/README.md#self-hosted-posthog) has the steps.
 
 Cursor also supports [`${env:POSTHOG_MCP_URL}`](https://cursor.com/docs/mcp#config-interpolation) in your local `url` field if you set the variable before launching Cursor, but it does not support the `${POSTHOG_MCP_URL:-default}` fallback used by Claude Code and Gemini CLI.
 
