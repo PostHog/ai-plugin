@@ -257,6 +257,9 @@ def _process_assistant_entry(
         repeats prior content in a longer form).
       - When an entry carries blocks of a type we haven't seen, add them
         (handles delta streaming where each chunk has only new content).
+      - `tool_use` blocks are merged by id instead: Claude Code writes
+        parallel tool calls as one entry per call, so replacing them
+        would keep only the last call.
 
     Usage/stop_reason/timestamp/model are taken from the latest non-empty
     chunk — Claude Code typically emits these on the final entry.
@@ -311,6 +314,10 @@ def _process_assistant_entry(
         if blocks:
             if t not in state["type_order"]:
                 state["type_order"].append(t)
+            if t == "tool_use":
+                # A repeated id replaces the earlier block in place
+                merged = {b.get("id") or id(b): b for b in state["blocks_by_type"][t] + blocks}
+                blocks = list(merged.values())
             state["blocks_by_type"][t] = blocks
 
     # Take latest non-empty metadata

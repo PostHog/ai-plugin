@@ -766,55 +766,54 @@ class TestParseSession:
         finally:
             os.unlink(path)
 
-    def test_delta_tool_use_across_chunks_known_limitation(self):
-        """Pin current behaviour: if tool_use blocks arrive split delta-style
-        ([A] then [B] for the same msg_id), the later chunk replaces the
-        earlier one rather than unioning. Claude Code's wire format is
-        cumulative for tool_use, so this case shouldn't arise in practice
-        — but if that ever changes, this test will surface it."""
+    def test_parallel_tool_calls_split_across_entries_are_all_kept(self):
+        """Claude Code writes parallel tool calls as one entry per call, all
+        with the same msg_id. Each call is kept once, in order, and a repeated
+        id replaces the earlier block."""
         entries = [
             {"type": "permission-mode", "permissionMode": "default", "sessionId": "s1"},
             {
                 "type": "user", "uuid": "u-1", "parentUuid": None,
                 "promptId": "p-1", "isMeta": False,
-                "message": {"role": "user", "content": "do two things"},
+                "message": {"role": "user", "content": "do three things"},
                 "timestamp": "2026-04-12T10:00:00.000Z",
                 "sessionId": "s1", "version": "2.1.0", "cwd": "/tmp",
             },
-            {
-                "type": "assistant", "uuid": "a-1", "parentUuid": "u-1",
-                "message": {
-                    "role": "assistant", "id": "msg-1",
-                    "model": "claude-opus-4-6", "stop_reason": None,
-                    "usage": {},
-                    "content": [{"type": "tool_use", "id": "t-A", "name": "Bash", "input": {}}],
-                },
-                "timestamp": "2026-04-12T10:00:01.000Z",
-                "sessionId": "s1", "version": "2.1.0", "cwd": "/tmp",
-            },
-            {
-                "type": "assistant", "uuid": "a-1", "parentUuid": "u-1",
+        ]
+        blocks = [
+            {"type": "tool_use", "id": "t-A", "name": "Read", "input": {}},
+            {"type": "tool_use", "id": "t-B", "name": "Read", "input": {"file_path": "b"}},
+            {"type": "tool_use", "id": "t-C", "name": "Bash", "input": {"command": "ls"}},
+            {"type": "tool_use", "id": "t-A", "name": "Read", "input": {"file_path": "a"}},
+        ]
+        for i, block in enumerate(blocks):
+            entries.append({
+                "type": "assistant", "uuid": f"a-{i}", "parentUuid": f"a-{i - 1}" if i else "u-1",
                 "message": {
                     "role": "assistant", "id": "msg-1",
                     "model": "claude-opus-4-6", "stop_reason": "tool_use",
                     "usage": {"input_tokens": 5, "output_tokens": 15},
-                    "content": [{"type": "tool_use", "id": "t-B", "name": "Read", "input": {}}],
+                    "content": [block],
                 },
-                "timestamp": "2026-04-12T10:00:02.000Z",
+                "timestamp": f"2026-04-12T10:00:0{i + 1}.000Z",
                 "sessionId": "s1", "version": "2.1.0", "cwd": "/tmp",
-            },
-        ]
+            })
         path = _write_jsonl(entries)
         try:
             parsed = parse_session(path, DEFAULT_CONFIG)
-            assert len(parsed["generations"]) == 1
-            tool_names = [tu["name"] for tu in parsed["tool_uses"]]
-            # Current behaviour: only the last chunk's tool_use survives.
-            # If this changes (e.g. we move to id-keyed union), revisit
-            # event_builder.py's $insert_id derivation for tool spans.
-            assert tool_names == ["Read"]
         finally:
             os.unlink(path)
+
+        assert len(parsed["generations"]) == 1
+        assert len(parsed["generations"][0]["tool_use_blocks"]) == 3
+        assert [(tu["tool_use_id"], tu["input"]) for tu in parsed["tool_uses"]] == [
+            ("t-A", {"file_path": "a"}),
+            ("t-B", {"file_path": "b"}),
+            ("t-C", {"command": "ls"}),
+        ]
+
+        spans = [e for e in build_events(parsed, DEFAULT_CONFIG) if e["event"] == "$ai_span"]
+        assert len({e["uuid"] for e in spans}) == 3
 
 
 # ---------------------------------------------------------------------------
