@@ -18,7 +18,7 @@ STATUS_SCRIPT = REPO_ROOT / "scripts" / "llma-cc-status.sh"
 INGEST_SCRIPT = REPO_ROOT / "scripts" / "llma-cc-ingest.sh"
 
 PLAIN_COMMAND = re.compile(r"Bash\((cat|echo|ls|mkdir):\*\)")
-OWN_SCRIPT = re.compile(r"Bash\(bash \$\{CLAUDE_PLUGIN_ROOT\}/scripts/llma-cc-(ingest|status)\.sh \*\)")
+OWN_SCRIPT = re.compile(r"Bash\(bash \$\{CLAUDE_PLUGIN_ROOT\}/scripts/llma-cc-(status\.sh \*|ingest\.sh --list)\)")
 
 
 def _bash():

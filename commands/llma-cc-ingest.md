@@ -2,7 +2,7 @@
 name: posthog:llma-cc-ingest
 description: Manually send a Claude Code session log to PostHog LLM Analytics
 argument-hint: [session-id or path]
-allowed-tools: Bash(bash ${CLAUDE_PLUGIN_ROOT}/scripts/llma-cc-ingest.sh *),Bash(ls:*),Bash(echo:*)
+allowed-tools: Bash(bash ${CLAUDE_PLUGIN_ROOT}/scripts/llma-cc-ingest.sh --list),Bash(ls:*),Bash(echo:*)
 ---
 
 # LLM Analytics — Ingest Session
