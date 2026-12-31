@@ -1129,9 +1129,10 @@ class _FakePostHog:
     def __init__(self):
         self.batches = []
         self.fail = False
+        self.max_requests = None
 
     def urlopen(self, req, timeout=None):
-        if self.fail:
+        if self.fail or len(self.batches) == self.max_requests:
             raise urllib.error.HTTPError(req.full_url, 503, "unavailable", {}, None)
         self.batches.append(json.loads(req.data.decode("utf-8"))["batch"])
         return _FakeResponse()
@@ -1193,6 +1194,30 @@ class TestSendNewEvents:
         posthog.end_session(session)
 
         assert sorted(e["event"] for e in posthog.batches[0]) == ["$ai_generation", "$ai_trace"]
+
+    def test_only_the_rest_is_sent_again_after_a_partial_failure(self, posthog, monkeypatch):
+        monkeypatch.setattr("posthog_llma.sender.MAX_EVENTS_PER_REQUEST", 3)
+        session = _make_session([{"prompt": "run ls", "tools": ["Bash"]}])
+
+        posthog.max_requests = 1
+        failed = posthog.end_session(session)
+        assert (failed["status"], failed["sent"]) == ("error", 3)
+        posthog.max_requests = None
+        assert posthog.end_session(session)["sent"] == 1
+
+        first_batch, second_batch = posthog.batches
+        assert len({e["uuid"] for e in first_batch + second_batch}) == 4
+
+    def test_record_of_a_session_still_in_use_does_not_expire(self, posthog, tmp_path):
+        session = _make_session([{"prompt": "hello", "tools": []}])
+        posthog.end_session(session)
+        record = tmp_path / "test-session-id.json"
+        os.utime(record, (0, 0))
+
+        posthog.end_session(session)
+
+        assert len(posthog.batches) == 1
+        assert record.stat().st_mtime > 0
 
     def test_records_of_expired_sessions_are_removed(self, posthog, tmp_path):
         expired = tmp_path / "expired-session.json"

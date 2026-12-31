@@ -5,12 +5,15 @@ import os
 import urllib.request
 import urllib.error
 from datetime import datetime, timezone
-from typing import Optional
+from typing import Callable, Iterator, Optional
 
 from posthog_llma.paths import claude_config_dir
 
 DEFAULT_HOST = "https://us.i.posthog.com"
 STATUS_FILE = str(claude_config_dir() / "posthog-llma-status.json")
+MAX_EVENTS_PER_REQUEST = 5000
+# PostHog rejects a request body over 20 MB.
+MAX_REQUEST_BYTES = 15 * 1024 * 1024
 
 
 def send_batch(
@@ -19,14 +22,17 @@ def send_batch(
     api_key: str,
     host: str = DEFAULT_HOST,
     distinct_id: str,
+    on_sent: Optional[Callable[[list[dict]], None]] = None,
 ) -> dict:
-    """Send a batch of events to PostHog's /batch endpoint.
+    """Send events to PostHog's /batch endpoint, split to fit its limits on count and size.
 
     Each event dict must have 'event' and 'properties' keys,
     and optionally a 'timestamp' key.
 
+    Calls `on_sent` with the events of each request that PostHog accepts.
+
     Returns {"status": "ok", "sent": N} on success or
-    {"status": "error", "error": str}.
+    {"status": "error", "error": str, "sent": N}. Stops at the first request that fails.
     """
     if not events:
         return {"status": "ok", "sent": 0}
@@ -51,6 +57,33 @@ def send_batch(
             entry["uuid"] = ev["uuid"]
         batch.append(entry)
 
+    sent = 0
+    for request in _split(batch):
+        result = _post(request, api_key=api_key, host=host)
+        if result["status"] != "ok":
+            break
+        if on_sent:
+            on_sent(events[sent : sent + len(request)])
+        sent += len(request)
+    return {**result, "sent": sent}
+
+
+def _split(batch: list[dict]) -> Iterator[list[dict]]:
+    """Yield requests within both limits. An event over the size limit goes alone."""
+    request: list[dict] = []
+    request_bytes = 0
+    for entry in batch:
+        entry_bytes = len(json.dumps(entry))
+        too_big = request_bytes + entry_bytes > MAX_REQUEST_BYTES
+        if request and (too_big or len(request) == MAX_EVENTS_PER_REQUEST):
+            yield request
+            request, request_bytes = [], 0
+        request.append(entry)
+        request_bytes += entry_bytes
+    yield request
+
+
+def _post(batch: list[dict], *, api_key: str, host: str) -> dict:
     payload = json.dumps({
         "api_key": api_key,
         "batch": batch,
@@ -70,7 +103,7 @@ def send_batch(
 
     try:
         with urllib.request.urlopen(req, timeout=10) as resp:
-            return {"status": "ok", "sent": len(batch), "response_code": resp.status}
+            return {"status": "ok", "response_code": resp.status}
     except urllib.error.HTTPError as e:
         body = ""
         try:

@@ -30,17 +30,21 @@ def send_new_events(
 ) -> dict:
     """Send the events that this session has not sent before in the same form.
 
-    Records the sent events only when PostHog accepts the batch, so a failed
-    send is tried again when the session next ends. Returns the result of
+    Records the events of each request that PostHog accepts, so only the rest
+    are tried again when the session next ends. Returns the result of
     `send_batch`.
     """
     sent = _load(session_id)
     unsent = [event for event in events if not event.get("uuid") or sent.get(event["uuid"]) != _fingerprint(event)]
-    result = send_batch(unsent, api_key=api_key, host=host, distinct_id=distinct_id)
-    if result.get("status") == "ok":
-        sent.update({event["uuid"]: _fingerprint(event) for event in unsent if event.get("uuid")})
+
+    def record(accepted: list[dict]) -> None:
+        sent.update({event["uuid"]: _fingerprint(event) for event in accepted if event.get("uuid")})
         _save(session_id, sent)
-    return result
+
+    if not unsent:
+        # Saving again keeps the record of a session that is still in use from expiring.
+        record([])
+    return send_batch(unsent, api_key=api_key, host=host, distinct_id=distinct_id, on_sent=record)
 
 
 def _fingerprint(event: dict) -> str:
