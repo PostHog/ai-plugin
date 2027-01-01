@@ -359,6 +359,79 @@ class TestSendBatch:
         send_batch(events, api_key="phc_test", distinct_id="u")
         assert "uuid" not in captured["body"]["batch"][0]
 
+    @pytest.mark.parametrize(
+        "count, failing_request, expected_sizes, expected_status",
+        [
+            (5000, None, [5000], "ok"),
+            (12001, None, [5000, 5000, 2001], "ok"),
+            (12001, 2, [5000, 5000], "error"),
+        ],
+        ids=["one full request", "split", "stops after a failed request"],
+    )
+    def test_splits_large_batches(self, monkeypatch, count, failing_request, expected_sizes, expected_status):
+        import io
+        import json
+        import urllib.error
+
+        bodies = []
+
+        class _FakeResponse:
+            status = 200
+            def __enter__(self): return self
+            def __exit__(self, *a): return False
+
+        def fake_urlopen(req, timeout=None):
+            bodies.append(json.loads(req.data.decode("utf-8")))
+            if len(bodies) == failing_request:
+                raise urllib.error.HTTPError(req.full_url, 413, "too large", {}, io.BytesIO(b"too large"))
+            return _FakeResponse()
+
+        monkeypatch.setattr("urllib.request.urlopen", fake_urlopen)
+
+        events = [{"event": "$ai_span", "properties": {"n": n}} for n in range(count)]
+        result = send_batch(events, api_key="phc_test", distinct_id="u")
+
+        assert [len(body["batch"]) for body in bodies] == expected_sizes
+        assert {body["api_key"] for body in bodies} == {"phc_test"}
+        sent = [entry["properties"]["n"] for body in bodies for entry in body["batch"]]
+        assert sent == list(range(sum(expected_sizes)))
+        assert result["status"] == expected_status
+        if expected_status == "ok":
+            assert result["sent"] == count
+        else:
+            assert "413" in result["error"]
+            assert result["sent"] == 5000
+
+    @pytest.mark.parametrize(
+        "sizes_mb, expected_requests",
+        [([6, 6, 6, 6, 6], [2, 2, 1]), ([1, 16, 1], [1, 1, 1])],
+        ids=["split by size", "large event goes alone"],
+    )
+    def test_splits_requests_by_size(self, monkeypatch, sizes_mb, expected_requests):
+        import json
+
+        bodies = []
+
+        class _FakeResponse:
+            status = 200
+            def __enter__(self): return self
+            def __exit__(self, *a): return False
+
+        def fake_urlopen(req, timeout=None):
+            bodies.append(req.data)
+            return _FakeResponse()
+
+        monkeypatch.setattr("urllib.request.urlopen", fake_urlopen)
+
+        events = [{"event": "$ai_span", "properties": {"n": n, "text": "x" * mb * 1024 * 1024}} for n, mb in enumerate(sizes_mb)]
+        result = send_batch(events, api_key="phc_test", distinct_id="u")
+
+        assert all(len(body) < 20 * 1024 * 1024 for body in bodies)
+        requests = [[entry["properties"]["n"] for entry in json.loads(body)["batch"]] for body in bodies]
+        assert [len(request) for request in requests] == expected_requests
+        assert sum(requests, []) == list(range(len(sizes_mb)))
+        assert result["sent"] == len(sizes_mb)
+
 
 # ---------------------------------------------------------------------------
 # Status file
